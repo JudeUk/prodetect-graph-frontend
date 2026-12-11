@@ -27,3 +27,13 @@ export interface TransactionFlowConfiguration {
   mappingsJson: string;
   fieldsJson: string;
 }
+
+export interface TransactionFlowRequest {
+  institutionId: string;
+  name: string;
+  label: string;
+  sourceEntityType: string;
+  targetEntityType: string;
+  mappings: TransactionFlowMappings;
+  fields: TransactionFlowField[];
+}

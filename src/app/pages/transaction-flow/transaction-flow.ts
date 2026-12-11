@@ -14,11 +14,36 @@ import { PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
 import { TransactionFlowService } from '../../core/services/transaction-flow.service';
+import { TransactionFlowConfigService } from '../../core/services/transaction-flow-config.service';
+import { SchemaService } from '../../core/services/schema.services';
 import {
   TransactionFlowResponse,
   TransactionFlowEntity,
   FlowTransaction
 } from '../../models/transaction-flow.model';
+import {
+  TransactionFlowConfiguration,
+  TransactionFlowField,
+  TransactionFlowMappings,
+  TransactionFlowRequest
+} from '../../models/transaction-flow-config.model';
+import {
+  EntitySchema,
+  FieldDefinition
+} from '../../models/schema.model';
+
+interface FieldOption {
+  name: string;
+  label: string;
+  type: string;
+  source: 'PREBUILT' | 'SOURCE' | 'TARGET';
+}
+
+interface MappingDefinition {
+  key: keyof TransactionFlowMappings;
+  label: string;
+  required: boolean;
+}
 
 @Component({
   selector: 'app-transaction-flow',
@@ -33,6 +58,8 @@ export class TransactionFlow implements OnInit, OnDestroy {
 
   private platformId = inject(PLATFORM_ID);
   private transactionFlowService = inject(TransactionFlowService);
+  private transactionFlowConfigService = inject(TransactionFlowConfigService);
+  private schemaService = inject(SchemaService);
   private route = inject(ActivatedRoute);
 
   private cy: any;
@@ -53,6 +80,51 @@ export class TransactionFlow implements OnInit, OnDestroy {
   selectedNode = signal<any | null>(null);
   selectedNodeType = signal<'ENTITY' | 'TRANSACTION' | null>(null);
 
+  createPanelOpen = signal(false);
+  schemas = signal<EntitySchema[]>([]);
+  configuredFlows = signal<TransactionFlowConfiguration[]>([]);
+  schemaLoading = signal(false);
+  flowLoading = signal(false);
+  createSaving = signal(false);
+  createError = signal('');
+  createSuccess = signal('');
+
+  createForm: TransactionFlowRequest = this.createEmptyCreateForm();
+
+  private fieldsByEntity = new Map<string, FieldDefinition[]>();
+
+  readonly mappingDefinitions: MappingDefinition[] = [
+    { key: 'transactionId', label: 'Transaction ID', required: true },
+    { key: 'sourceEntityId', label: 'Source entity ID', required: true },
+    { key: 'targetEntityId', label: 'Destination entity ID', required: true },
+    { key: 'amount', label: 'Amount', required: true },
+    { key: 'currency', label: 'Currency', required: true },
+    { key: 'transactionDate', label: 'Transaction date', required: true },
+    { key: 'status', label: 'Status', required: false },
+    { key: 'channel', label: 'Channel', required: false },
+    { key: 'reference', label: 'Reference', required: false }
+  ];
+
+  private readonly prebuiltTransactionFields: FieldOption[] = [
+    { name: 'transactionId', label: 'Transaction ID', type: 'STRING', source: 'PREBUILT' },
+    { name: 'sourceEntityId', label: 'Source entity ID', type: 'STRING', source: 'PREBUILT' },
+    { name: 'targetEntityId', label: 'Destination entity ID', type: 'STRING', source: 'PREBUILT' },
+    { name: 'amount', label: 'Amount', type: 'NUMBER', source: 'PREBUILT' },
+    { name: 'currency', label: 'Currency', type: 'STRING', source: 'PREBUILT' },
+    { name: 'transactionDate', label: 'Transaction date', type: 'DATE', source: 'PREBUILT' },
+    { name: 'status', label: 'Status', type: 'STRING', source: 'PREBUILT' },
+    { name: 'channel', label: 'Channel', type: 'STRING', source: 'PREBUILT' },
+    { name: 'reference', label: 'Reference', type: 'STRING', source: 'PREBUILT' },
+    { name: 'deviceScore', label: 'Device score', type: 'NUMBER', source: 'PREBUILT' },
+    { name: 'device', label: 'Device', type: 'STRING', source: 'PREBUILT' },
+    { name: 'merchant', label: 'Merchant', type: 'STRING', source: 'PREBUILT' },
+    { name: 'riskScore', label: 'Risk score', type: 'NUMBER', source: 'PREBUILT' },
+    { name: 'location', label: 'Location', type: 'STRING', source: 'PREBUILT' },
+    { name: 'description', label: 'Description', type: 'STRING', source: 'PREBUILT' },
+    { name: 'fee', label: 'Fee', type: 'NUMBER', source: 'PREBUILT' },
+    { name: 'isInternational', label: 'Is international', type: 'BOOLEAN', source: 'PREBUILT' }
+  ];
+
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
     const institutionId = params.get('institutionId');
@@ -65,6 +137,324 @@ export class TransactionFlow implements OnInit, OnDestroy {
       this.entityId = entityId;
       void this.investigate();
     }
+
+    this.createForm.institutionId = institutionId || this.institutionId;
+    this.loadCreateData();
+  }
+
+  toggleCreatePanel(): void {
+    this.createPanelOpen.update(open => !open);
+    this.createError.set('');
+    this.createSuccess.set('');
+  }
+
+  loadCreateData(): void {
+    const institutionId = this.createForm.institutionId.trim();
+
+    if (!institutionId) {
+      this.createError.set('Enter an institution ID to load schemas.');
+      return;
+    }
+
+    this.loadSchemas(institutionId);
+    this.loadConfiguredFlows(institutionId);
+  }
+
+  loadSchemas(institutionId: string): void {
+    this.schemaLoading.set(true);
+    this.createError.set('');
+
+    this.schemaService.getSchemas(institutionId).subscribe({
+      next: (schemas) => {
+        this.schemas.set(schemas);
+        this.fieldsByEntity.clear();
+
+        try {
+          for (const schema of schemas) {
+            this.fieldsByEntity.set(schema.name, this.parseFields(schema));
+          }
+          this.schemaLoading.set(false);
+        } catch (error) {
+          this.schemaLoading.set(false);
+          this.createError.set(
+            error instanceof Error
+              ? error.message
+              : 'Could not read entity schema fields.'
+          );
+        }
+      },
+      error: (error) => {
+        this.schemaLoading.set(false);
+        this.createError.set(this.getErrorMessage(
+          error,
+          'Could not load entity schemas.'
+        ));
+      }
+    });
+  }
+
+  loadConfiguredFlows(institutionId: string): void {
+    this.flowLoading.set(true);
+
+    this.transactionFlowConfigService.list(institutionId).subscribe({
+      next: (flows) => {
+        this.configuredFlows.set(flows);
+        this.flowLoading.set(false);
+      },
+      error: (error) => {
+        this.flowLoading.set(false);
+        this.createError.set(this.getErrorMessage(
+          error,
+          'Could not load configured transaction flows.'
+        ));
+      }
+    });
+  }
+
+  get sourceFields(): FieldDefinition[] {
+    return this.fieldsByEntity.get(this.createForm.sourceEntityType) ?? [];
+  }
+
+  get targetFields(): FieldDefinition[] {
+    return this.fieldsByEntity.get(this.createForm.targetEntityType) ?? [];
+  }
+
+  get fieldOptions(): FieldOption[] {
+    const options = new Map<string, FieldOption>();
+
+    for (const option of this.prebuiltTransactionFields) {
+      options.set(option.name, option);
+    }
+
+    for (const field of this.sourceFields) {
+      options.set(field.name, {
+        name: field.name,
+        label: `Source entity · ${field.label}`,
+        type: field.type,
+        source: 'SOURCE'
+      });
+    }
+
+    for (const field of this.targetFields) {
+      options.set(field.name, {
+        name: field.name,
+        label: `Destination entity · ${field.label}`,
+        type: field.type,
+        source: 'TARGET'
+      });
+    }
+
+    return [...options.values()];
+  }
+
+  mappingOptions(_key: keyof TransactionFlowMappings): FieldOption[] {
+    return this.fieldOptions;
+  }
+
+  onSourceEntityChanged(): void {
+    this.createForm.mappings.sourceEntityId = '';
+  }
+
+  onTargetEntityChanged(): void {
+    this.createForm.mappings.targetEntityId = '';
+  }
+
+  onCustomFieldNameChanged(field: TransactionFlowField): void {
+    const option = this.fieldOptions.find(item => item.name === field.name);
+
+    if (!option) {
+      return;
+    }
+
+    field.label = option.label;
+    field.type = option.type.toUpperCase();
+  }
+
+  addCustomField(): void {
+    this.createForm.fields.push({
+      name: '',
+      label: '',
+      type: 'STRING',
+      required: false
+    });
+  }
+
+  removeCustomField(index: number): void {
+    if (this.createForm.fields.length > 1) {
+      this.createForm.fields.splice(index, 1);
+    }
+  }
+
+  createFlow(): void {
+    this.createError.set('');
+    this.createSuccess.set('');
+
+    const validationError = this.validateCreateForm();
+
+    if (validationError) {
+      this.createError.set(validationError);
+      return;
+    }
+
+    const request = this.buildCreateRequest();
+    this.createSaving.set(true);
+
+    this.transactionFlowConfigService.create(request).subscribe({
+      next: (flow) => {
+        this.createSaving.set(false);
+        this.createSuccess.set(
+          `Transaction flow "${flow.label}" was created.`
+        );
+        this.createForm = this.createEmptyCreateForm(request.institutionId);
+        this.loadConfiguredFlows(request.institutionId);
+      },
+      error: (error) => {
+        this.createSaving.set(false);
+        this.createError.set(this.getErrorMessage(
+          error,
+          'Could not create the transaction flow.'
+        ));
+      }
+    });
+  }
+
+  private validateCreateForm(): string {
+    const form = this.createForm;
+
+    if (
+      !form.institutionId.trim() ||
+      !form.name.trim() ||
+      !form.label.trim() ||
+      !form.sourceEntityType ||
+      !form.targetEntityType
+    ) {
+      return 'Complete the institution, flow name, label, source entity, and destination entity.';
+    }
+
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(form.name.trim())) {
+      return 'Flow name must start with a letter and contain only letters, numbers, or underscores (up to 64 characters).';
+    }
+
+    for (const mapping of this.mappingDefinitions) {
+      if (mapping.required && !form.mappings[mapping.key]?.trim()) {
+        return `Select a field for ${mapping.label}.`;
+      }
+    }
+
+    if (form.fields.length === 0) {
+      return 'Add at least one custom transaction field.';
+    }
+
+    const mappedNames = new Set(
+      this.mappingDefinitions
+        .map(mapping => form.mappings[mapping.key])
+        .filter((name): name is string => !!name?.trim())
+    );
+    const fieldNames = new Set<string>();
+
+    for (const field of form.fields) {
+      if (!field.name.trim() || !field.label.trim()) {
+        return 'Complete each custom transaction field name and label.';
+      }
+
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(field.name.trim())) {
+        return 'Custom field names must start with a letter and contain only letters, numbers, or underscores (up to 64 characters).';
+      }
+
+      if (!['STRING', 'NUMBER', 'BOOLEAN', 'DATE'].includes(field.type)) {
+        return `Unsupported field type for ${field.name}.`;
+      }
+
+      if (fieldNames.has(field.name.trim())) {
+        return `Duplicate custom transaction field: ${field.name}.`;
+      }
+
+      if (mappedNames.has(field.name.trim())) {
+        return `Custom field cannot reuse a mapped field: ${field.name}.`;
+      }
+
+      fieldNames.add(field.name.trim());
+    }
+
+    return '';
+  }
+
+  private buildCreateRequest(): TransactionFlowRequest {
+    const form = this.createForm;
+    const mappings = form.mappings;
+
+    return {
+      institutionId: form.institutionId.trim(),
+      name: form.name.trim(),
+      label: form.label.trim(),
+      sourceEntityType: form.sourceEntityType,
+      targetEntityType: form.targetEntityType,
+      mappings: {
+        transactionId: mappings.transactionId.trim(),
+        sourceEntityId: mappings.sourceEntityId.trim(),
+        targetEntityId: mappings.targetEntityId.trim(),
+        amount: mappings.amount.trim(),
+        currency: mappings.currency.trim(),
+        transactionDate: mappings.transactionDate.trim(),
+        ...(mappings.status?.trim() ? { status: mappings.status.trim() } : {}),
+        ...(mappings.channel?.trim() ? { channel: mappings.channel.trim() } : {}),
+        ...(mappings.reference?.trim() ? { reference: mappings.reference.trim() } : {})
+      },
+      fields: form.fields.map(field => ({
+        name: field.name.trim(),
+        label: field.label.trim(),
+        type: field.type,
+        required: field.required
+      }))
+    };
+  }
+
+  private createEmptyCreateForm(
+    institutionId = 'demo-bank'
+  ): TransactionFlowRequest {
+    return {
+      institutionId,
+      name: '',
+      label: '',
+      sourceEntityType: '',
+      targetEntityType: '',
+      mappings: {
+        transactionId: 'transactionId',
+        sourceEntityId: 'sourceEntityId',
+        targetEntityId: 'targetEntityId',
+        amount: 'amount',
+        currency: 'currency',
+        transactionDate: 'transactionDate',
+        status: '',
+        channel: '',
+        reference: ''
+      },
+      fields: [
+        {
+          name: 'deviceScore',
+          label: 'Device score',
+          type: 'NUMBER',
+          required: false
+        }
+      ]
+    };
+  }
+
+  private parseFields(schema: EntitySchema): FieldDefinition[] {
+    const parsed: unknown = JSON.parse(schema.fieldsJson);
+
+    if (!Array.isArray(parsed)) {
+      throw new Error(`Fields for ${schema.label} are not a valid list.`);
+    }
+
+    return parsed as FieldDefinition[];
+  }
+
+  private getErrorMessage(error: any, fallback: string): string {
+    return error?.error?.message ||
+      error?.error?.error ||
+      error?.message ||
+      fallback;
   }
 
   async investigate(): Promise<void> {
