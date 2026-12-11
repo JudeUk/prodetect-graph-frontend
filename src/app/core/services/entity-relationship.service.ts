@@ -3,13 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { RelationshipDefinition } from '../../models/schema.model';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class EntityRelationshipService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/relationships';
+  private apiUrl = `${environment.apiBaseUrl}/api/relationships`;
 
   list(
     institutionId: string,

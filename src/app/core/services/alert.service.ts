@@ -7,6 +7,7 @@ import {
   AlertStatus,
   TransactionAlert
 } from '../../models/alert.model';
+import { environment } from '../../../environments/environment';
 
 export interface AlertFilters {
   status?: string;
@@ -24,7 +25,7 @@ export interface AlertFilters {
 })
 export class AlertService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/alerts';
+  private apiUrl = `${environment.apiBaseUrl}/api/alerts`;
 
   list(
     institutionId: string,
