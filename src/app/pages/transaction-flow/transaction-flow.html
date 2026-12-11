@@ -8,7 +8,212 @@
         movement of funds across your network.
       </p>
     </div>
+
+    <button
+      class="primary-button"
+      (click)="toggleCreatePanel()"
+    >
+      {{ createPanelOpen() ? 'Close create form' : 'Create transaction flow' }}
+    </button>
   </div>
+
+  @if (createPanelOpen()) {
+    <section class="create-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Create transaction flow</h2>
+          <p>
+            Map incoming transaction fields to prebuilt values or fields from
+            existing entity schemas.
+          </p>
+        </div>
+        @if (configuredFlows().length) {
+          <span class="flow-count">
+            {{ configuredFlows().length }} configured flow(s)
+          </span>
+        }
+      </div>
+
+      @if (createSuccess()) {
+        <div class="success-message" role="status">{{ createSuccess() }}</div>
+      }
+      @if (createError()) {
+        <div class="error-message" role="alert">{{ createError() }}</div>
+      }
+
+      <div class="form-grid create-grid">
+        <div class="form-field">
+          <label>Institution ID</label>
+          <input
+            type="text"
+            [(ngModel)]="createForm.institutionId"
+            (blur)="loadCreateData()"
+            placeholder="e.g. demo-bank"
+          />
+        </div>
+
+        <div class="form-field">
+          <label>Flow name</label>
+          <input
+            type="text"
+            [(ngModel)]="createForm.name"
+            placeholder="e.g. wallet_transfer"
+          />
+        </div>
+
+        <div class="form-field">
+          <label>Flow label</label>
+          <input
+            type="text"
+            [(ngModel)]="createForm.label"
+            placeholder="e.g. Wallet transfer"
+          />
+        </div>
+
+        <div class="form-field">
+          <label>Source entity type</label>
+          <select
+            [(ngModel)]="createForm.sourceEntityType"
+            (ngModelChange)="onSourceEntityChanged()"
+            [disabled]="schemaLoading() || schemas().length === 0"
+          >
+            <option value="">Select a source entity</option>
+            @for (schema of schemas(); track schema.id) {
+              <option [value]="schema.name">
+                {{ schema.label }} ({{ schema.name }})
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label>Destination entity type</label>
+          <select
+            [(ngModel)]="createForm.targetEntityType"
+            (ngModelChange)="onTargetEntityChanged()"
+            [disabled]="schemaLoading() || schemas().length === 0"
+          >
+            <option value="">Select a destination entity</option>
+            @for (schema of schemas(); track schema.id) {
+              <option [value]="schema.name">
+                {{ schema.label }} ({{ schema.name }})
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      @if (schemaLoading()) {
+        <p class="field-hint">Loading entity schemas...</p>
+      } @else if (schemas().length === 0) {
+        <p class="field-hint">
+          Create entity schemas before configuring transaction flows.
+        </p>
+      }
+
+      <div class="mapping-section">
+        <h3>Field mappings</h3>
+        <p>
+          Select transaction payload field names from prebuilt fields or
+          existing source/destination entity fields.
+        </p>
+
+        <div class="form-grid mapping-grid">
+          @for (mapping of mappingDefinitions; track mapping.key) {
+            <div class="form-field">
+              <label>{{ mapping.label }}</label>
+              <select [(ngModel)]="createForm.mappings[mapping.key]">
+                @if (!mapping.required) {
+                  <option value="">Not mapped</option>
+                }
+                @for (option of mappingOptions(mapping.key); track option.name + ':' + option.source) {
+                  <option [value]="option.name">
+                    {{ option.label }} · {{ option.type }}
+                  </option>
+                }
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="custom-fields-section">
+        <div class="section-heading">
+          <div>
+            <h3>Custom transaction fields</h3>
+            <p>
+              At least one field is required. Use a prebuilt field or a field
+              from an existing entity schema.
+            </p>
+          </div>
+          <button
+            class="secondary-button small-button"
+            (click)="addCustomField()"
+            [disabled]="createSaving()"
+          >
+            Add field
+          </button>
+        </div>
+
+        @for (field of createForm.fields; track $index) {
+          <div class="custom-field-row">
+            <div class="form-field">
+              <label>Field name</label>
+              <select
+                [(ngModel)]="field.name"
+                (ngModelChange)="onCustomFieldNameChanged(field)"
+              >
+                <option value="">Select a field</option>
+                @for (option of fieldOptions; track option.name + ':' + option.source) {
+                  <option [value]="option.name">
+                    {{ option.label }} · {{ option.type }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Label</label>
+              <input [(ngModel)]="field.label" />
+            </div>
+
+            <div class="form-field">
+              <label>Type</label>
+              <select [(ngModel)]="field.type">
+                <option value="STRING">STRING</option>
+                <option value="NUMBER">NUMBER</option>
+                <option value="BOOLEAN">BOOLEAN</option>
+                <option value="DATE">DATE</option>
+              </select>
+            </div>
+
+            <label class="required-field">
+              <input type="checkbox" [(ngModel)]="field.required" />
+              Required
+            </label>
+
+            <button
+              class="delete-button"
+              (click)="removeCustomField($index)"
+              [disabled]="createSaving() || createForm.fields.length === 1"
+            >
+              Remove
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button
+          class="primary-button"
+          (click)="createFlow()"
+          [disabled]="createSaving() || schemaLoading() || schemas().length === 0"
+        >
+          {{ createSaving() ? 'Creating...' : 'Create transaction flow' }}
+        </button>
+      </div>
+    </section>
+  }
 
   <section class="search-panel">
     <div class="form-grid">

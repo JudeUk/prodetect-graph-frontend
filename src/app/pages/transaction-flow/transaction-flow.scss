@@ -31,7 +31,8 @@
 
 .search-panel,
 .graph-panel,
-.details-panel {
+.details-panel,
+.create-panel {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -40,6 +41,117 @@
 .search-panel {
   padding: 20px;
   margin-bottom: 20px;
+}
+
+.create-panel {
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.panel-heading,
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+
+  h2,
+  h3 {
+    margin: 0 0 6px;
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.flow-count {
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.success-message {
+  margin-top: 16px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 13px;
+}
+
+.create-grid {
+  margin-top: 18px;
+}
+
+.mapping-section,
+.custom-fields-section {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+  }
+
+  > p,
+  .section-heading p {
+    margin: 0 0 16px;
+    color: #64748b;
+    font-size: 12px;
+  }
+}
+
+.mapping-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.custom-field-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(160px, 1fr) 130px auto auto;
+  gap: 12px;
+  align-items: end;
+  padding: 14px 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.required-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  color: #475569;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.delete-button {
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 12px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.field-hint {
+  margin: 12px 0 0;
+  color: #64748b;
+  font-size: 12px;
 }
 
 .form-grid {
@@ -355,6 +467,15 @@
 
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .mapping-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .custom-field-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
   }
 
   .summary-grid {
