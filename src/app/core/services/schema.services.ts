@@ -6,13 +6,14 @@ import {
   EntitySchema,
   SchemaRequest
 } from '../../models/schema.model';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SchemaService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/schemas';
+  private apiUrl = `${environment.apiBaseUrl}/api/schemas`;
 
   createSchema(schema: SchemaRequest): Observable<EntitySchema> {
     return this.http.post<EntitySchema>(this.apiUrl, schema);

@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import {
   TransactionFlowResponse
 } from '../../models/transaction-flow.model';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +15,7 @@ export class TransactionFlowService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://localhost:8080/api/transactions/flow';
+  private apiUrl = `${environment.apiBaseUrl}/api/transactions/flow`;
 
   investigate(
     institutionId: string,

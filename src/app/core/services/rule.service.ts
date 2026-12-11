@@ -6,13 +6,14 @@ import {
   TransactionRule,
   TransactionRuleRequest
 } from '../../models/rule.model';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class RuleService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8080/api/rules';
+  private apiUrl = `${environment.apiBaseUrl}/api/rules`;
 
   list(institutionId: string): Observable<TransactionRule[]> {
     return this.http.get<TransactionRule[]>(
