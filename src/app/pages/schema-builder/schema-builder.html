@@ -1,0 +1,216 @@
+<div class="page">
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / CONFIGURATION</p>
+      <h1>Entity Schema Builder</h1>
+      <p>Define the entities and relationships your institution wants to monitor.</p>
+    </div>
+
+    <div class="header-actions">
+      <span class="institution">Demo Bank</span>
+      <a routerLink="/entities" class="view-all-button">
+        View all entities <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </header>
+
+  @if (successMessage) {
+    <div class="message success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="message error">{{ errorMessage }}</div>
+  }
+
+  <div class="workspace">
+
+    <section class="builder-panel">
+
+      <div class="section-heading">
+        <div>
+          <h2>Create entity</h2>
+          <p>Configure a new entity type.</p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Entity name</label>
+        <input
+          [(ngModel)]="entityName"
+          placeholder="e.g. Customer"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Display label</label>
+        <input
+          [(ngModel)]="entityLabel"
+          placeholder="e.g. Customer"
+        />
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <h3>Entity fields</h3>
+          <p>Define the properties belonging to this entity.</p>
+        </div>
+
+        <button class="secondary-button" (click)="addField()">
+          + Add field
+        </button>
+      </div>
+
+      @for (field of fields; track $index) {
+        <div class="field-card">
+
+          <div class="field-top">
+            <strong>Field {{ $index + 1 }}</strong>
+
+            <button class="remove-button"
+              (click)="removeField($index)">
+              Remove
+            </button>
+          </div>
+
+          <div class="field-grid">
+
+            <div class="form-group">
+              <label>Field name</label>
+              <input
+                [(ngModel)]="field.name"
+                placeholder="customerId"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Display label</label>
+              <input
+                [(ngModel)]="field.label"
+                placeholder="Customer ID"
+              />
+            </div>
+
+            <div class="form-group">
+              <label>Data type</label>
+              <select [(ngModel)]="field.type">
+                <option value="STRING">String</option>
+                <option value="NUMBER">Number</option>
+                <option value="BOOLEAN">Boolean</option>
+                <option value="DATE">Date</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="field-options">
+            <label>
+              <input type="checkbox" [(ngModel)]="field.required" />
+              Required
+            </label>
+
+            <label>
+              <input type="checkbox" [(ngModel)]="field.unique" />
+              Unique identifier
+            </label>
+          </div>
+
+        </div>
+      }
+
+      <div class="section-heading relationship-heading">
+        <div>
+          <h3>Relationships</h3>
+          <p>Connect this entity to other entity types.</p>
+        </div>
+
+        <button class="secondary-button"
+          (click)="addRelationship()">
+          + Add relationship
+        </button>
+      </div>
+
+      @for (rel of relationships; track $index) {
+        <div class="field-card">
+
+          <div class="field-top">
+            <strong>Relationship {{ $index + 1 }}</strong>
+
+            <button class="remove-button"
+              (click)="removeRelationship($index)">
+              Remove
+            </button>
+          </div>
+
+          <div class="field-grid">
+
+            <div class="form-group">
+              <label>Relationship name</label>
+              <input [(ngModel)]="rel.name"
+                placeholder="OWNS" />
+            </div>
+
+            <div class="form-group">
+              <label>Target entity</label>
+              <input [(ngModel)]="rel.targetEntity"
+                placeholder="Customer" />
+            </div>
+
+            <div class="form-group">
+              <label>Source field</label>
+              <input [(ngModel)]="rel.sourceField"
+                placeholder="customerId" />
+            </div>
+
+            <div class="form-group">
+              <label>Target field</label>
+              <input [(ngModel)]="rel.targetField"
+                placeholder="customerId" />
+            </div>
+
+          </div>
+        </div>
+      }
+
+      <button class="primary-button"
+        [disabled]="saving"
+        (click)="saveSchema()">
+        {{ saving ? 'Saving...' : 'Save entity schema' }}
+      </button>
+
+    </section>
+
+    <aside class="schemas-panel">
+
+      <div class="section-heading">
+        <div>
+          <h2>Existing entities</h2>
+          <p>Configured entity types.</p>
+        </div>
+
+        <span class="count">{{ schemas.length }}</span>
+      </div>
+
+      @if (loading) {
+        <p class="empty-state">Loading entities...</p>
+      } @else if (schemas.length === 0) {
+        <p class="empty-state">No entities configured yet.</p>
+      } @else {
+
+        @for (schema of schemas; track schema.id) {
+          <div class="schema-card">
+            <div>
+              <strong>{{ schema.label }}</strong>
+              <p>{{ schema.name }}</p>
+            </div>
+
+            <span>{{ getFieldCount(schema) }} fields</span>
+          </div>
+        }
+
+      }
+
+    </aside>
+
+  </div>
+</div>

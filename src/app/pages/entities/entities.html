@@ -1,0 +1,64 @@
+
+<div class="entities-page">
+
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">PRODETECT / CONFIGURATION</span>
+      <h1>Entity Management</h1>
+      <p>View and manage the entity types configured for your institution.</p>
+    </div>
+
+    <a routerLink="/schemas" class="create-button">
+      + Create entity
+    </a>
+  </header>
+
+  <section class="entities-panel">
+
+    <div class="panel-header">
+      <div>
+        <h2>All entities</h2>
+        <p>{{ entities.length }} configured entity types</p>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="message">
+      Loading entities...
+    </div>
+
+    <div *ngIf="errorMessage" class="error">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && entities.length === 0" class="empty-state">
+      <h3>No entities configured</h3>
+      <p>Create your first entity to start building your institution's data model.</p>
+      <a routerLink="/schemas" class="create-button">Create entity</a>
+    </div>
+
+    <div class="entity-list" *ngIf="!loading && entities.length > 0">
+
+      <div class="entity-row" *ngFor="let entity of entities">
+
+        <div class="entity-info">
+          <h3>{{ entity.label }}</h3>
+          <span>{{ entity.name }}</span>
+        </div>
+
+        <div class="entity-meta">
+          <span>{{ getFieldCount(entity) }} fields</span>
+          <span>{{ entity.institutionId }}</span>
+        </div>
+
+        <button
+          class="delete-button"
+          (click)="deleteEntity(entity)">
+          Delete
+        </button>
+
+      </div>
+
+    </div>
+
+  </section>
+</div>

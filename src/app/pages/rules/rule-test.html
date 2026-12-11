@@ -1,0 +1,93 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / RULE TEST</p>
+      <h1>Test rule{{ rule ? ': ' + rule.name : '' }}</h1>
+      <p>This evaluates sample data only; it does not create alerts or store a transaction.</p>
+    </div>
+    <a class="back-link" routerLink="/rules">← All rules</a>
+  </header>
+
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+
+  @if (loading) {
+    <section class="panel empty-state">Loading rule and flow configuration...</section>
+  } @else if (flows.length === 0) {
+    <section class="panel empty-state">No applicable transaction flow is configured for this rule.</section>
+  } @else {
+    <div class="test-layout">
+      <section class="panel">
+        <h2>Sample transaction</h2>
+        <p class="panel-copy">
+          Enter values using the field names configured for this flow. Source and target entity IDs must already exist.
+        </p>
+
+        <label class="form-field flow-field">
+          <span>Transaction flow</span>
+          <select [(ngModel)]="selectedFlowName" (ngModelChange)="onFlowChanged()">
+            @for (flow of flows; track flow.id) {
+              <option [value]="flow.name">{{ flow.label }} ({{ flow.name }})</option>
+            }
+          </select>
+        </label>
+
+        <div class="sample-fields">
+          @for (field of sampleFields; track field.name) {
+            <label class="form-field">
+              <span>{{ field.label }} <small>{{ field.name }} · {{ field.type }}{{ field.required ? ' · required' : '' }}</small></span>
+              @if (field.type === 'BOOLEAN') {
+                <select [(ngModel)]="sample[field.name]">
+                  <option value="">Not provided</option>
+                  <option value="true">True</option>
+                  <option value="false">False</option>
+                </select>
+              } @else {
+                <input
+                  [(ngModel)]="sample[field.name]"
+                  [type]="field.type === 'NUMBER' ? 'number' : field.type === 'DATE' ? 'datetime-local' : 'text'"
+                  [required]="field.required"
+                />
+              }
+            </label>
+          }
+        </div>
+
+        <button class="primary-button" (click)="runTest()" [disabled]="testing">
+          {{ testing ? 'Evaluating...' : 'Run rule test' }}
+        </button>
+      </section>
+
+      <section class="panel result-panel">
+        <h2>Evaluation result</h2>
+        @if (result; as evaluation) {
+          <div class="result-badge" [class.matched]="evaluation.matched">
+            {{ evaluation.matched ? 'MATCHED' : 'NOT MATCHED' }}
+          </div>
+          <p class="reason">{{ evaluation.matchReason }}</p>
+          <h3>Evidence returned</h3>
+          @if (evaluation.evidence.length === 0) {
+            <p class="empty-state">The backend returned no matching evidence.</p>
+          } @else {
+            @for (evidence of evaluation.evidence; track $index) {
+              <article class="evidence-item">
+                <strong>{{ evidence.dataSource }}.{{ evidence.field }} {{ evidence.operator }}</strong>
+                <span>Actual: {{ evidence.actual === null ? 'null' : (evidence.actual | json) }}</span>
+                <span>Expected: {{ evidence.expected === null ? 'null' : (evidence.expected | json) }}</span>
+                @if (evidence.entityType) {
+                  <span>{{ evidence.entityType }} · {{ evidence.entityId }}</span>
+                }
+              </article>
+            }
+          }
+          <p class="result-note">
+            The API returns evidence for matched conditions only; it does not return individual failed-condition details.
+          </p>
+        } @else {
+          <p class="empty-state">Run the test to see whether this rule matches the sample.</p>
+        }
+      </section>
+    </div>
+  }
+</div>

@@ -1,0 +1,215 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / ALERT INVESTIGATION</p>
+      <h1>Alert investigation</h1>
+      <p>Review the rule match, transaction, and related entity context.</p>
+    </div>
+    <a class="back-link" routerLink="/alerts">← All alerts</a>
+  </header>
+
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+  @if (successMessage) {
+    <div class="message success" role="status">{{ successMessage }}</div>
+  }
+  @if (loading) {
+    <section class="panel empty-state">Loading alert investigation...</section>
+  } @else if (context; as investigation) {
+    <section class="summary-grid">
+      <div class="panel alert-summary">
+        <div class="summary-heading">
+          <div>
+            <p class="eyebrow">ALERT</p>
+            <h2>{{ investigation.alert.ruleName }}</h2>
+          </div>
+          <span class="severity" [class]="('severity ' + investigation.alert.severity.toLowerCase())">
+            {{ investigation.alert.severity }}
+          </span>
+        </div>
+        <dl class="facts">
+          <div><dt>Alert ID</dt><dd>{{ investigation.alert.id }}</dd></div>
+          <div><dt>Transaction ID</dt><dd>{{ investigation.alert.transactionId }}</dd></div>
+          <div><dt>Flow</dt><dd>{{ investigation.alert.flowName }}</dd></div>
+          <div><dt>Created</dt><dd>{{ investigation.alert.createdAt | date:'medium' }}</dd></div>
+          <div><dt>Updated</dt><dd>{{ investigation.alert.updatedAt | date:'medium' }}</dd></div>
+        </dl>
+        <p class="match-reason">{{ investigation.alert.matchReason }}</p>
+      </div>
+
+      <div class="panel status-panel">
+        <h2>Investigation status</h2>
+        <label class="form-field">
+          <span>Current status</span>
+          <select [(ngModel)]="selectedStatus" [disabled]="updatingStatus">
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status.replace('_', ' ') }}</option>
+            }
+          </select>
+        </label>
+        <button class="primary-button" (click)="updateStatus()" [disabled]="updatingStatus || selectedStatus === investigation.alert.status">
+          {{ updatingStatus ? 'Updating...' : 'Update status' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Rule details</h2>
+          <p>{{ investigation.alert.ruleName }} · {{ investigation.alert.severity }}</p>
+        </div>
+        @if (rule) {
+          <a class="secondary-button" [routerLink]="['/rules', rule.id]">Open rule</a>
+        }
+      </div>
+      @if (ruleError) {
+        <p class="inline-error">{{ ruleError }}</p>
+      } @else if (rule) {
+        <dl class="facts rule-facts">
+          <div><dt>Rule ID</dt><dd>{{ rule.id }}</dd></div>
+          <div><dt>Flow</dt><dd>{{ rule.flowName || 'All configured flows' }}</dd></div>
+          <div><dt>Match mode</dt><dd>{{ rule.matchMode }}</dd></div>
+          <div><dt>Enabled</dt><dd>{{ rule.enabled ? 'Yes' : 'No' }}</dd></div>
+        </dl>
+        <div class="condition-list">
+          @for (condition of ruleConditions; track $index) {
+            <span>
+              {{ condition.dataSource }}
+              @if (condition.entityRole) { · {{ condition.entityRole }} {{ condition.entityType }} }
+              @if (condition.relationshipType) { · {{ condition.relationshipType }} }
+              .{{ condition.field }} {{ condition.operator }}
+              @if (condition.operator !== 'EXISTS' && condition.operator !== 'NOT_EXISTS') {
+                {{ formatValue(condition.value) }}
+              }
+            </span>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Captured evidence</h2>
+          <p>Values recorded when the alert was generated.</p>
+        </div>
+      </div>
+      @if (investigation.alert.evidence.length === 0) {
+        <p class="empty-state">No evidence was returned for this alert.</p>
+      } @else {
+        <div class="evidence-grid">
+          @for (item of investigation.alert.evidence; track $index) {
+            <article class="evidence-card">
+              <strong>{{ item.dataSource }}.{{ item.field }} {{ item.operator }}</strong>
+              <span>Actual: {{ formatValue(item.actual) }}</span>
+              <span>Expected: {{ formatValue(item.expected) }}</span>
+              @if (item.entityType) {
+                <span>Entity: {{ item.entityType }} · {{ item.entityId }}</span>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Transaction properties</h2>
+          <p>All properties returned for transaction {{ investigation.alert.transactionId }}.</p>
+        </div>
+      </div>
+      @if (investigation.transaction) {
+        <div class="property-grid">
+          @for (entry of properties(investigation.transaction); track entry[0]) {
+            <div class="property">
+              <span>{{ entry[0] }}</span>
+              <strong>{{ formatValue(entry[1]) }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty-state">Transaction properties were not returned.</p>
+      }
+    </section>
+
+    <section class="panel section-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Transaction entities</h2>
+          <p>Inspect entity properties and launch related investigations.</p>
+        </div>
+      </div>
+      <div class="entity-grid">
+        @for (entity of [investigation.sourceEntity, investigation.targetEntity]; track $index) {
+          @if (entity) {
+            <article class="entity-card">
+              <div class="entity-heading">
+                <div>
+                  <h3>{{ entity['entityType'] }} · {{ entity['entityId'] }}</h3>
+                  <p>{{ $index === 0 ? 'Source entity' : 'Target entity' }}</p>
+                </div>
+                <div class="entity-actions">
+                  <a
+                    class="secondary-button"
+                    routerLink="/graph"
+                    [queryParams]="graphParams(entity)"
+                  >Network graph</a>
+                  <a
+                    class="secondary-button"
+                    routerLink="/transaction-flow"
+                    [queryParams]="graphParams(entity)"
+                  >Transaction flow</a>
+                </div>
+              </div>
+              <div class="property-grid">
+                @for (entry of properties(entity); track entry[0]) {
+                  <div class="property">
+                    <span>{{ entry[0] }}</span>
+                    <strong>{{ formatValue(entry[1]) }}</strong>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        }
+      </div>
+    </section>
+
+    @if (investigation.relatedEntities.length > 0) {
+      <section class="panel section-panel">
+        <div class="section-heading">
+          <div>
+            <h2>Related entities</h2>
+            <p>Entities referenced by the rule evidence.</p>
+          </div>
+        </div>
+        <div class="entity-grid">
+          @for (entity of investigation.relatedEntities; track $index) {
+            <article class="entity-card">
+              <div class="entity-heading">
+                <div>
+                  <h3>{{ entity['entityType'] }} · {{ entity['entityId'] }}</h3>
+                </div>
+                <div class="entity-actions">
+                  <a class="secondary-button" routerLink="/graph" [queryParams]="graphParams(entity)">Network graph</a>
+                  <a class="secondary-button" routerLink="/transaction-flow" [queryParams]="graphParams(entity)">Transaction flow</a>
+                </div>
+              </div>
+              <div class="property-grid">
+                @for (entry of properties(entity); track entry[0]) {
+                  <div class="property">
+                    <span>{{ entry[0] }}</span>
+                    <strong>{{ formatValue(entry[1]) }}</strong>
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

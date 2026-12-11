@@ -1,0 +1,29 @@
+export interface TransactionFlowField {
+  name: string;
+  label: string;
+  type: string;
+  required: boolean;
+}
+
+export interface TransactionFlowMappings {
+  transactionId: string;
+  sourceEntityId: string;
+  targetEntityId: string;
+  amount: string;
+  currency: string;
+  transactionDate: string;
+  status?: string;
+  channel?: string;
+  reference?: string;
+}
+
+export interface TransactionFlowConfiguration {
+  id: string;
+  institutionId: string;
+  name: string;
+  label: string;
+  sourceEntityType: string;
+  targetEntityType: string;
+  mappingsJson: string;
+  fieldsJson: string;
+}

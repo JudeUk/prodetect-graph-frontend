@@ -1,0 +1,197 @@
+
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Transaction Flow Investigation</h1>
+      <p>
+        Trace transactions between connected entities and inspect the
+        movement of funds across your network.
+      </p>
+    </div>
+  </div>
+
+  <section class="search-panel">
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Institution ID</label>
+        <input
+          type="text"
+          [(ngModel)]="institutionId"
+          placeholder="e.g. demo-bank"
+        />
+      </div>
+
+      <div class="form-field">
+        <label>Starting Entity Type</label>
+        <input
+          type="text"
+          [(ngModel)]="entityType"
+          placeholder="e.g. Account, Wallet, Customer"
+        />
+      </div>
+
+      <div class="form-field">
+        <label>Starting Entity ID</label>
+        <input
+          type="text"
+          [(ngModel)]="entityId"
+          placeholder="Enter entity ID"
+        />
+      </div>
+
+      <div class="form-field">
+        <label>Direction</label>
+        <select [(ngModel)]="direction">
+          <option value="BOTH">Incoming and outgoing</option>
+          <option value="OUTGOING">Outgoing only</option>
+          <option value="INCOMING">Incoming only</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>Maximum Depth</label>
+        <select [(ngModel)]="depth">
+          <option [ngValue]="1">1 level</option>
+          <option [ngValue]="2">2 levels</option>
+          <option [ngValue]="3">3 levels</option>
+          <option [ngValue]="4">4 levels</option>
+          <option [ngValue]="5">5 levels</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>Result Limit</label>
+        <select [(ngModel)]="limit">
+          <option [ngValue]="50">50</option>
+          <option [ngValue]="100">100</option>
+          <option [ngValue]="250">250</option>
+          <option [ngValue]="500">500</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button
+        class="primary-button"
+        (click)="investigate()"
+        [disabled]="loading()"
+      >
+        {{ loading() ? 'Investigating...' : 'Investigate Flow' }}
+      </button>
+
+      <button
+        class="secondary-button"
+        (click)="clearInvestigation()"
+        [disabled]="loading()"
+      >
+        Clear
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="error-message">
+        {{ error() }}
+      </div>
+    }
+  </section>
+
+  @if (response(); as result) {
+    <section class="summary-grid">
+      <div class="summary-card">
+        <span>Entities</span>
+        <strong>{{ result.summary.entityCount }}</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>Transactions</span>
+        <strong>{{ result.summary.transactionCount }}</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>Connections</span>
+        <strong>{{ result.summary.flowCount }}</strong>
+      </div>
+
+      <div class="summary-card">
+        <span>Maximum Depth</span>
+        <strong>{{ result.maxDepth }}</strong>
+      </div>
+    </section>
+  }
+
+  <section class="investigation-layout">
+    <div class="graph-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Transaction Network</h2>
+          <p>Click an entity or transaction to inspect its details.</p>
+        </div>
+
+        <button
+          class="secondary-button small-button"
+          (click)="fitGraph()"
+          [disabled]="!response()"
+        >
+          Fit graph
+        </button>
+      </div>
+
+      <div class="graph-legend">
+        <span><i class="entity-dot"></i> Entity</span>
+        <span><i class="transaction-dot"></i> Transaction</span>
+        <span><i class="direction-line"></i> Transaction direction</span>
+      </div>
+
+      @if (response()) {
+        <div #graphContainer class="graph-container"></div>
+      } @else {
+        <div class="empty-graph">
+          <div class="empty-icon">↗</div>
+          <h3>No investigation loaded</h3>
+          <p>
+            Enter an entity above and select Investigate Flow to trace its
+            incoming and outgoing transactions.
+          </p>
+        </div>
+      }
+    </div>
+
+    <aside class="details-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Details</h2>
+          <p>Selected network item</p>
+        </div>
+      </div>
+
+      @if (selectedNode(); as selected) {
+        <div class="selected-type">
+          {{ selectedNodeType() === 'TRANSACTION' ? 'TRANSACTION' : 'ENTITY' }}
+        </div>
+
+        <h3 class="selected-title">
+          {{
+            selected.transactionId ||
+            selected.fullName ||
+            selected.name ||
+            selected.entityId ||
+            'Selected item'
+          }}
+        </h3>
+
+        <div class="property-list">
+          @for (property of selectedProperties; track property.key) {
+            <div class="property-row">
+              <span>{{ property.key }}</span>
+              <strong>{{ property.value }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="details-empty">
+          <p>Select a node in the network to view its properties.</p>
+        </div>
+      }
+    </aside>
+  </section>
+</div>

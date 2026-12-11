@@ -1,0 +1,172 @@
+
+<div class="graph-page">
+
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / INVESTIGATION</p>
+      <h1>Graph Investigation</h1>
+      <p class="subtitle">
+        Explore relationships between entities across your institution's network.
+      </p>
+    </div>
+  </header>
+
+  <section class="search-panel">
+
+    <div class="field">
+      <label>Entity type</label>
+      <input
+        type="text"
+        [(ngModel)]="entityType"
+        placeholder="e.g. Customer"
+      />
+    </div>
+
+    <div class="field">
+      <label>Entity ID</label>
+      <input
+        type="text"
+        [(ngModel)]="entityId"
+        placeholder="Enter entity ID"
+      />
+    </div>
+
+    <div class="field depth-field">
+      <label>Relationship depth</label>
+      <select [(ngModel)]="depth">
+        <option [ngValue]="1">1 level</option>
+        <option [ngValue]="2">2 levels</option>
+        <option [ngValue]="3">3 levels</option>
+        <option [ngValue]="4">4 levels</option>
+        <option [ngValue]="5">5 levels</option>
+      </select>
+    </div>
+
+    <button
+      class="investigate-button"
+      (click)="investigate()"
+      [disabled]="loading()"
+    >
+      {{ loading() ? 'Investigating...' : 'Investigate entity' }}
+    </button>
+
+  </section>
+
+  @if (error()) {
+    <div class="error-message">
+      {{ error() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="empty-state">
+      Loading investigation data...
+    </div>
+  }
+
+  @if (graphData(); as data) {
+    <div class="investigation-layout">
+
+      <section class="network-panel">
+
+        <div class="panel-header">
+          <div>
+            <h2>Entity network</h2>
+            <p>Relationships discovered in this investigation</p>
+          </div>
+
+          <div class="network-count">
+            {{ entityCount }} entities
+          </div>
+        </div>
+
+        <div
+          #graphContainer
+          id="graph-container"
+          class="network-canvas"
+        ></div>
+
+        <div class="network-legend">
+          <span>
+            <i class="root-dot"></i>
+            Investigation root
+          </span>
+
+          <span>
+            <i class="connected-dot"></i>
+            Connected entity
+          </span>
+
+          <span>
+            {{ relationshipCount }} relationships
+          </span>
+        </div>
+
+      </section>
+
+      <aside class="details-panel">
+
+        <div class="panel-header">
+          <div>
+            <h2>Entity details</h2>
+            <p>Selected entity information</p>
+          </div>
+        </div>
+
+        @if (selectedNode(); as node) {
+          <div class="entity-details">
+
+            <div class="entity-type">
+              {{ node.entityType }}
+            </div>
+
+            <h3>{{ node.entityId }}</h3>
+            <p class="entity-id">Entity ID</p>
+
+            <button
+              class="expand-button"
+              (click)="expandSelectedNode()"
+              [disabled]="expanding()"
+            >
+              {{ expanding() ? 'Expanding...' : '＋ Expand connections' }}
+            </button>
+
+            @if (expandError()) {
+              <div class="expand-error">
+                {{ expandError() }}
+              </div>
+            }
+
+            <div class="detail-divider"></div>
+
+            @for (entry of displayFields; track entry[0]) {
+              <div class="detail-row">
+                <span>{{ entry[0] }}</span>
+                <strong>
+                  {{ getDisplayValue(entry[1]) }}
+                </strong>
+              </div>
+            }
+
+          </div>
+        } @else {
+          <div class="no-selection">
+            Select a node to inspect its properties.
+          </div>
+        }
+
+      </aside>
+
+    </div>
+  }
+
+  @if (!graphData() && !loading() && !error()) {
+    <div class="empty-state">
+      <h2>Start an investigation</h2>
+      <p>
+        Enter an entity type and ID to explore its connected network.
+      </p>
+    </div>
+  }
+
+</div>

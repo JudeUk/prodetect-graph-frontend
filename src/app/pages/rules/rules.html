@@ -1,0 +1,68 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / MONITORING</p>
+      <h1>Transaction Rules</h1>
+      <p>Configure and test transaction monitoring rules for your institution.</p>
+    </div>
+    <a class="primary-button" routerLink="/rules/new">Create rule</a>
+  </header>
+
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Configured rules</h2>
+        <p>{{ rules.length }} rules</p>
+      </div>
+    </div>
+
+    @if (loading) {
+      <p class="empty-state">Loading rules...</p>
+    } @else if (rules.length === 0) {
+      <div class="empty-state">
+        <h3>No rules configured</h3>
+        <p>Create a rule to begin monitoring configured transaction flows.</p>
+        <a routerLink="/rules/new" class="secondary-button">Create the first rule</a>
+      </div>
+    } @else {
+      <div class="rule-list">
+        @for (rule of rules; track rule.id) {
+          <article class="rule-card">
+            <div class="rule-info">
+              <div class="rule-title">
+                <h3>{{ rule.name }}</h3>
+                <span class="severity" [class]="('severity ' + rule.severity.toLowerCase())">
+                  {{ rule.severity }}
+                </span>
+                <span class="status" [class.enabled]="rule.enabled">
+                  {{ rule.enabled ? 'Enabled' : 'Disabled' }}
+                </span>
+              </div>
+              <p class="flow">
+                {{ rule.flowName || 'All configured flows' }}
+                <span>·</span> Match {{ rule.matchMode }}
+              </p>
+              <div class="condition-list">
+                @for (condition of conditions(rule); track $index) {
+                  <span>{{ condition }}</span>
+                }
+              </div>
+            </div>
+            <div class="rule-actions">
+              <a class="secondary-button" [routerLink]="['/rules', rule.id]">View / edit</a>
+              <a class="secondary-button" [routerLink]="['/rules', rule.id, 'test']">Test</a>
+              <button class="toggle-button" (click)="toggle(rule)">
+                {{ rule.enabled ? 'Disable' : 'Enable' }}
+              </button>
+              <button class="delete-button" (click)="delete(rule)">Delete</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>

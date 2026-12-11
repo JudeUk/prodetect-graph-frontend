@@ -1,0 +1,102 @@
+
+.entities-page {
+  padding: 40px;
+  color: #e5e7eb;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 45px;
+}
+
+.eyebrow {
+  color: #60a5fa;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+
+h1 {
+  font-size: 32px;
+  margin: 12px 0;
+}
+
+.page-header p,
+.panel-header p {
+  color: #94a3b8;
+}
+
+.entities-panel {
+  background: #111d30;
+  border: 1px solid #26364d;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.panel-header {
+  margin-bottom: 25px;
+}
+
+.panel-header h2 {
+  margin: 0 0 8px;
+}
+
+.entity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid #26364d;
+}
+
+.entity-info h3 {
+  margin: 0 0 7px;
+}
+
+.entity-info span,
+.entity-meta {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.entity-meta {
+  display: flex;
+  gap: 25px;
+}
+
+.create-button {
+  background: #2563eb;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 7px;
+  text-decoration: none;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+.delete-button {
+  background: transparent;
+  border: 1px solid #7f3038;
+  color: #f87171;
+  padding: 9px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background: #451c25;
+}
+
+.empty-state,
+.message {
+  padding: 35px 0;
+  color: #94a3b8;
+}
+
+.error {
+  color: #f87171;
+  margin-bottom: 15px;
+}

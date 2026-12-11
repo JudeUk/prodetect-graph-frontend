@@ -1,0 +1,188 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / MONITORING</p>
+      <h1>{{ ruleId ? 'Rule details and editor' : 'Create transaction rule' }}</h1>
+      <p>Build conditions from the configured transaction flows and entity schemas.</p>
+    </div>
+    <a class="back-link" routerLink="/rules">← All rules</a>
+  </header>
+
+  @if (successMessage) {
+    <div class="message success" role="status">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+
+  @if (loading) {
+    <section class="panel empty-state">Loading rule configuration...</section>
+  } @else if (flows.length === 0) {
+    <section class="panel empty-state">
+      Configure a transaction flow before creating rules.
+    </section>
+  } @else {
+    <form class="panel" [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-grid rule-settings">
+        <label class="form-field">
+          <span>Rule name</span>
+          <input formControlName="name" placeholder="e.g. High-value activity" />
+        </label>
+
+        <label class="form-field">
+          <span>Transaction flow</span>
+          <select formControlName="flowName" (change)="onFlowChanged()">
+            <option value="">All configured flows</option>
+            @for (flow of flows; track flow.id) {
+              <option [value]="flow.name">{{ flow.label }} ({{ flow.name }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="form-field">
+          <span>Severity</span>
+          <select formControlName="severity">
+            @for (option of severities; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="form-field">
+          <span>Condition matching</span>
+          <select formControlName="matchMode">
+            <option value="AND">All conditions (AND)</option>
+            <option value="OR">Any condition (OR)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="enabled-control">
+        <input type="checkbox" formControlName="enabled" />
+        Enable this rule after saving
+      </label>
+
+      <div class="conditions-header">
+        <div>
+          <h2>Conditions</h2>
+          <p>Use transaction properties or configured entities and relationships.</p>
+        </div>
+        <button type="button" class="secondary-button" (click)="addCondition()">+ Add condition</button>
+      </div>
+
+      <div formArrayName="conditions">
+      @for (condition of conditions; track $index) {
+        <article class="condition-card" [formGroupName]="$index">
+          <div class="condition-heading">
+            <strong>Condition {{ $index + 1 }}</strong>
+            @if (conditions.length > 1) {
+              <button type="button" class="remove-button" (click)="removeCondition($index)">Remove</button>
+            }
+          </div>
+
+          <div class="form-grid condition-grid">
+            <label class="form-field">
+              <span>Data source</span>
+              <select
+                formControlName="dataSource"
+                (change)="onDataSourceChanged(condition)"
+              >
+                @for (source of dataSources; track source) {
+                  <option [value]="source">{{ source }}</option>
+                }
+              </select>
+            </label>
+
+            @if (condition.controls.dataSource.value === 'ENTITY') {
+              <label class="form-field">
+                <span>Entity role</span>
+                <select
+                  formControlName="entityRole"
+                  (change)="onEntityRoleChanged(condition)"
+                >
+                  @for (role of entityRoles; track role) {
+                    <option [value]="role">{{ role }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="form-field">
+                <span>Entity type</span>
+                <select
+                  formControlName="entityType"
+                  (change)="onEntityChanged(condition)"
+                >
+                  <option value="">Select an entity type</option>
+                  @for (entityType of getEntityTypes(condition); track entityType) {
+                    <option [value]="entityType">{{ entityType }}</option>
+                  }
+                </select>
+              </label>
+
+              @if (condition.controls.entityRole.value === 'RELATED') {
+                <label class="form-field">
+                  <span>Relationship</span>
+                  <select formControlName="relationshipType">
+                    <option value="">Select a relationship</option>
+                    @for (relationship of relationshipTypes(condition); track relationship) {
+                      <option [value]="relationship">{{ relationship }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            }
+
+            <label class="form-field">
+              <span>{{ condition.controls.dataSource.value === 'TRANSACTION' ? 'Transaction field' : 'Entity field' }}</span>
+              <select
+                formControlName="field"
+                (change)="onFieldChanged(condition)"
+              >
+                <option value="">Select a field</option>
+                @for (field of fieldsFor(condition); track field.name) {
+                  <option [value]="field.name">{{ field.label }} · {{ field.type }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="form-field">
+              <span>Operator</span>
+              <select formControlName="operator">
+                @for (operator of operatorsFor(condition); track operator) {
+                  <option [value]="operator">{{ operator }}</option>
+                }
+              </select>
+            </label>
+
+            @if (condition.controls.operator.value !== 'EXISTS' && condition.controls.operator.value !== 'NOT_EXISTS') {
+              <label class="form-field">
+                <span>Comparison value</span>
+                @if (valueType(condition) === 'BOOLEAN' && condition.controls.operator.value !== 'IN') {
+                  <select formControlName="valueInput">
+                    <option value="">Select a value</option>
+                    <option value="true">True</option>
+                    <option value="false">False</option>
+                  </select>
+                } @else {
+                  <input
+                    formControlName="valueInput"
+                    [type]="valueType(condition) === 'NUMBER' && condition.controls.operator.value !== 'IN' ? 'number' : 'text'"
+                    [placeholder]="condition.controls.operator.value === 'IN' ? 'Comma-separated values' : 'Enter a value'"
+                  />
+                }
+              </label>
+            }
+          </div>
+        </article>
+      }
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" [disabled]="saving">
+          {{ saving ? 'Saving...' : ruleId ? 'Save rule' : 'Create rule' }}
+        </button>
+        <a class="secondary-button" routerLink="/rules">Cancel</a>
+      </div>
+    </form>
+  }
+</div>

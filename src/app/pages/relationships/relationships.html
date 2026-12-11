@@ -1,0 +1,177 @@
+<div class="relationships-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / CONFIGURATION</p>
+      <h1>Entity Relationships</h1>
+      <p>
+        Define how entity types connect using matching fields.
+      </p>
+    </div>
+    <span class="institution">Demo Bank</span>
+  </header>
+
+  @if (successMessage) {
+    <div class="message success" role="status">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <div class="relationships-layout">
+    <section class="relationship-form panel">
+      <div class="panel-heading">
+        <div>
+          <h2>{{ editingName ? 'Edit relationship' : 'Create relationship' }}</h2>
+          <p>Source and target fields must have matching types; the target field must be unique.</p>
+        </div>
+      </div>
+
+      @if (schemas.length === 0 && !loading) {
+        <p class="empty-state">
+          Create an entity schema before defining relationships.
+        </p>
+      } @else {
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Source entity</span>
+            <select
+              [(ngModel)]="form.sourceEntity"
+              [disabled]="saving || !!editingName"
+              (ngModelChange)="onSourceChanged()"
+            >
+              <option value="">Select an entity</option>
+              @for (schema of schemas; track schema.id) {
+                <option [value]="schema.name">{{ schema.label }} ({{ schema.name }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>Relationship name</span>
+            <input
+              [(ngModel)]="form.name"
+              [disabled]="saving || !!editingName"
+              placeholder="e.g. OWNS"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Source field</span>
+            <select
+              [(ngModel)]="form.sourceField"
+              [disabled]="saving || !form.sourceEntity"
+              (ngModelChange)="onSourceFieldChanged()"
+            >
+              <option value="">Select a source field</option>
+              @for (field of sourceFields; track field.name) {
+                <option [value]="field.name">{{ field.label }} · {{ field.type }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>Target entity</span>
+            <select
+              [(ngModel)]="form.targetEntity"
+              [disabled]="saving || !form.sourceEntity"
+              (ngModelChange)="onTargetChanged()"
+            >
+              <option value="">Select a target entity</option>
+              @for (schema of schemas; track schema.id) {
+                <option [value]="schema.name">{{ schema.label }} ({{ schema.name }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>Target field (unique)</span>
+            <select
+              [(ngModel)]="form.targetField"
+              [disabled]="saving || !form.targetEntity || !form.sourceField"
+            >
+              <option value="">Select a matching unique field</option>
+              @for (field of targetFields; track field.name) {
+                <option [value]="field.name">{{ field.label }} · {{ field.type }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (form.targetEntity && form.sourceField && targetFields.length === 0) {
+          <p class="field-hint">
+            No unique target fields match the selected source field type.
+          </p>
+        }
+
+        <div class="form-actions">
+          <button
+            class="primary-button"
+            (click)="saveRelationship()"
+            [disabled]="saving || loading || schemas.length === 0"
+          >
+            {{ saving ? 'Saving...' : editingName ? 'Save changes' : 'Create relationship' }}
+          </button>
+          @if (editingName) {
+            <button
+              class="secondary-button"
+              (click)="cancelEdit()"
+              [disabled]="saving"
+            >
+              Cancel
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="relationship-list panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Configured relationships</h2>
+          <p>{{ relationships.length }} relationship definitions</p>
+        </div>
+      </div>
+
+      @if (loading) {
+        <p class="empty-state">Loading relationship definitions...</p>
+      } @else if (relationships.length === 0) {
+        <p class="empty-state">No relationship definitions configured yet.</p>
+      } @else {
+        <div class="relationship-items">
+          @for (definition of relationships; track definition.sourceEntity + ':' + definition.name) {
+            <article class="relationship-item">
+              <div class="relationship-info">
+                <div class="relationship-name">{{ definition.name }}</div>
+                <p>
+                  {{ definition.sourceEntity }}.{{ definition.sourceField }}
+                  <span aria-hidden="true">→</span>
+                  {{ definition.targetEntity }}.{{ definition.targetField }}
+                </p>
+                <small>
+                  {{ fieldLabel(definition.sourceEntity, definition.sourceField) }}
+                  → {{ fieldLabel(definition.targetEntity, definition.targetField) }}
+                </small>
+              </div>
+              <div class="item-actions">
+                <button
+                  class="secondary-button"
+                  (click)="editRelationship(definition)"
+                  [disabled]="saving"
+                >
+                  Edit
+                </button>
+                <button
+                  class="delete-button"
+                  (click)="deleteRelationship(definition)"
+                  [disabled]="saving"
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </div>
+</div>
