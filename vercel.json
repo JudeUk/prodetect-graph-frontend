@@ -1,0 +1,19 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/frontend/browser",
+  "functions": {
+    "api/[...path].mjs": {
+      "includeFiles": "dist/frontend/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/__root"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/:path*"
+    }
+  ]
+}
