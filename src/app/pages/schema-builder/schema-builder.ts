@@ -42,6 +42,7 @@ export class SchemaBuilder implements OnInit {
   relationships: RelationshipDefinition[] = [];
 
   schemas: EntitySchema[] = [];
+  private fieldsByEntity = new Map<string, FieldDefinition[]>();
 
   saving = false;
   loading = false;
@@ -78,6 +79,32 @@ export class SchemaBuilder implements OnInit {
 
   removeRelationship(index: number): void {
     this.relationships.splice(index, 1);
+  }
+
+  onTargetEntityChanged(relationship: RelationshipDefinition): void {
+    relationship.targetField = '';
+  }
+
+  onSourceFieldChanged(relationship: RelationshipDefinition): void {
+    relationship.targetField = '';
+  }
+
+  getTargetFields(
+    relationship: RelationshipDefinition
+  ): FieldDefinition[] {
+    const sourceField = this.fields.find(
+      field => field.name === relationship.sourceField
+    );
+
+    if (!sourceField) {
+      return [];
+    }
+
+    return (this.fieldsByEntity.get(relationship.targetEntity) ?? [])
+      .filter(field =>
+        field.unique &&
+        field.type.toLowerCase() === sourceField.type.toLowerCase()
+      );
   }
 
   saveSchema(): void {
@@ -157,6 +184,21 @@ export class SchemaBuilder implements OnInit {
     this.schemaService.getSchemas(this.institutionId).subscribe({
       next: (schemas) => {
         this.schemas = schemas;
+        this.fieldsByEntity.clear();
+
+        try {
+          for (const schema of schemas) {
+            this.fieldsByEntity.set(schema.name, this.parseFields(schema));
+          }
+        } catch (error) {
+          this.errorMessage = error instanceof Error
+            ? error.message
+            : 'Could not read entity schema fields.';
+          this.loading = false;
+          this.changeDetector.markForCheck();
+          return;
+        }
+
         this.loading = false;
         this.changeDetector.markForCheck();
       },
@@ -174,5 +216,15 @@ export class SchemaBuilder implements OnInit {
     } catch {
       return 0;
     }
+  }
+
+  private parseFields(schema: EntitySchema): FieldDefinition[] {
+    const parsed: unknown = JSON.parse(schema.fieldsJson);
+
+    if (!Array.isArray(parsed)) {
+      throw new Error(`Fields for ${schema.label} are not a valid list.`);
+    }
+
+    return parsed as FieldDefinition[];
   }
 }

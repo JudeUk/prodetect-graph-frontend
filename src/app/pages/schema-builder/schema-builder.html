@@ -152,23 +152,63 @@
 
             <div class="form-group">
               <label>Target entity</label>
-              <input [(ngModel)]="rel.targetEntity"
-                placeholder="Customer" />
+              <select
+                class="target-entity-select"
+                [(ngModel)]="rel.targetEntity"
+                (ngModelChange)="onTargetEntityChanged(rel)"
+                [disabled]="schemas.length === 0"
+              >
+                <option value="">Select an existing entity</option>
+                @for (schema of schemas; track schema.id) {
+                  <option [value]="schema.name">
+                    {{ schema.label }} ({{ schema.name }})
+                  </option>
+                }
+              </select>
             </div>
 
             <div class="form-group">
               <label>Source field</label>
-              <input [(ngModel)]="rel.sourceField"
-                placeholder="customerId" />
+              <select
+                [(ngModel)]="rel.sourceField"
+                (ngModelChange)="onSourceFieldChanged(rel)"
+              >
+                <option value="">Select a source field</option>
+                @for (field of fields; track field.name) {
+                  <option [value]="field.name">
+                    {{ field.label || field.name }} · {{ field.type }}
+                  </option>
+                }
+              </select>
             </div>
 
             <div class="form-group">
               <label>Target field</label>
-              <input [(ngModel)]="rel.targetField"
-                placeholder="customerId" />
+              <select
+                class="target-field-select"
+                [(ngModel)]="rel.targetField"
+                [disabled]="!rel.targetEntity || !rel.sourceField"
+              >
+                <option value="">Select a matching unique field</option>
+                @for (field of getTargetFields(rel); track field.name) {
+                  <option [value]="field.name">
+                    {{ field.label || field.name }} · {{ field.type }}
+                  </option>
+                }
+              </select>
             </div>
 
           </div>
+
+          @if (
+            rel.targetEntity &&
+            rel.sourceField &&
+            getTargetFields(rel).length === 0
+          ) {
+            <p class="field-hint">
+              No unique target fields match the selected source field type.
+            </p>
+          }
         </div>
       }
 
