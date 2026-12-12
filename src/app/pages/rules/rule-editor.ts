@@ -30,7 +30,8 @@ import {
 } from '../../models/rule.model';
 import {
   TransactionFlowConfiguration,
-  TransactionFlowField
+  TransactionFlowField,
+  TransactionFlowParticipant
 } from '../../models/transaction-flow-config.model';
 
 type ConditionForm = FormGroup<{
@@ -85,7 +86,6 @@ export class RuleEditor implements OnInit {
 
   readonly severities: RuleSeverity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
   readonly dataSources: RuleDataSource[] = ['TRANSACTION', 'ENTITY'];
-  readonly entityRoles: RuleEntityRole[] = ['SOURCE', 'TARGET', 'RELATED'];
   readonly operators = OPERATORS;
 
   form = new FormGroup({
@@ -106,6 +106,7 @@ export class RuleEditor implements OnInit {
   schemas: EntitySchema[] = [];
   fieldsByEntity = new Map<string, FieldDefinition[]>();
   fieldsByFlow = new Map<string, TransactionFlowField[]>();
+  participantsByFlow = new Map<string, TransactionFlowParticipant[]>();
   relationships: RelationshipDefinition[] = [];
 
   loading = true;
@@ -152,6 +153,7 @@ export class RuleEditor implements OnInit {
         types.add(field.type.toUpperCase());
         typesByName.set(field.name, types);
       }
+
     }
 
     for (const [fieldName, types] of typesByName) {
@@ -170,6 +172,19 @@ export class RuleEditor implements OnInit {
     }
 
     return [...fields.values()];
+  }
+
+  get entityRoles(): RuleEntityRole[] {
+    const roles = new Set<RuleEntityRole>(['SOURCE', 'TARGET', 'RELATED']);
+
+    for (const flow of this.activeFlows()) {
+      for (const participant of this.participantsByFlow.get(flow.name) ?? []) {
+        const role = participant.role.toUpperCase();
+        roles.add(role === 'DESTINATION' ? 'TARGET' : role);
+      }
+    }
+
+    return [...roles];
   }
 
   addCondition(): void {
@@ -243,7 +258,16 @@ export class RuleEditor implements OnInit {
     if (role === 'TARGET') {
       return [...new Set(activeFlows.map(flow => flow.targetEntityType))];
     }
-    return [...new Set(this.relatedOptions(condition).map(option => option.entityType))];
+    if (role === 'RELATED') {
+      return [...new Set(this.relatedOptions(condition).map(option => option.entityType))];
+    }
+    return [...new Set(activeFlows.flatMap(flow =>
+      (this.participantsByFlow.get(flow.name) ?? [])
+        .filter(participant =>
+          participant.role.toUpperCase() === role
+        )
+        .map(participant => participant.entityType)
+    ))];
   }
 
   relatedOptions(condition: ConditionForm): RelatedEntityOption[] {
@@ -400,6 +424,18 @@ export class RuleEditor implements OnInit {
             this.fieldsByFlow.set(
               flow.name,
               parsedFields as TransactionFlowField[]
+            );
+            const parsedParticipants: unknown = flow.participantsJson
+              ? JSON.parse(flow.participantsJson)
+              : [];
+            if (!Array.isArray(parsedParticipants)) {
+              throw new Error(
+                `Could not read participating entities for "${flow.name}".`
+              );
+            }
+            this.participantsByFlow.set(
+              flow.name,
+              parsedParticipants as TransactionFlowParticipant[]
             );
           }
           for (const schema of schemas) {

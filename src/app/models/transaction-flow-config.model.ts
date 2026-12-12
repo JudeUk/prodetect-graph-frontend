@@ -5,6 +5,20 @@ export interface TransactionFlowField {
   required: boolean;
 }
 
+export interface TransactionFlowParticipantProperty {
+  name: string;
+  required: boolean;
+}
+
+export interface TransactionFlowParticipant {
+  role: string;
+  entityType: string;
+  required: boolean;
+  identifierMapping: string;
+  properties: TransactionFlowParticipantProperty[];
+  relationships: string[];
+}
+
 export interface TransactionFlowMappings {
   transactionId: string;
   sourceEntityId: string;
@@ -26,6 +40,7 @@ export interface TransactionFlowConfiguration {
   targetEntityType: string;
   mappingsJson: string;
   fieldsJson: string;
+  participantsJson?: string;
 }
 
 export interface TransactionFlowRequest {
@@ -36,4 +51,5 @@ export interface TransactionFlowRequest {
   targetEntityType: string;
   mappings: TransactionFlowMappings;
   fields: TransactionFlowField[];
+  participants: TransactionFlowParticipant[];
 }

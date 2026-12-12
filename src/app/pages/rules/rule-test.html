@@ -54,6 +54,39 @@
           }
         </div>
 
+        @for (participant of entitySamples; track participant.role) {
+          <div class="participant-sample">
+            <h3>{{ participant.role }} · {{ participant.entityType }}</h3>
+            <p>
+              {{ participant.required ? 'Required participant' : 'Optional participant' }}
+            </p>
+            <label class="form-field">
+              <span>Entity ID</span>
+              <input [(ngModel)]="participant.entityId" />
+            </label>
+            @for (field of participant.properties; track field.name) {
+              <label class="form-field">
+                <span>
+                  {{ field.label }}
+                  <small>{{ field.name }} · {{ field.type }}{{ field.required ? ' · required' : '' }}</small>
+                </span>
+                @if (field.type === 'BOOLEAN') {
+                  <select [(ngModel)]="participant.values[field.name]">
+                    <option value="">Not provided</option>
+                    <option value="true">True</option>
+                    <option value="false">False</option>
+                  </select>
+                } @else {
+                  <input
+                    [(ngModel)]="participant.values[field.name]"
+                    [type]="field.type === 'NUMBER' ? 'number' : field.type === 'DATE' ? 'datetime-local' : 'text'"
+                  />
+                }
+              </label>
+            }
+          </div>
+        }
+
         <button class="primary-button" (click)="runTest()" [disabled]="testing">
           {{ testing ? 'Evaluating...' : 'Run rule test' }}
         </button>
