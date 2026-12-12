@@ -25,11 +25,14 @@ import {
   TransactionFlowConfiguration,
   TransactionFlowField,
   TransactionFlowMappings,
+  TransactionFlowParticipant,
+  TransactionFlowParticipantProperty,
   TransactionFlowRequest
 } from '../../models/transaction-flow-config.model';
 import {
   EntitySchema,
-  FieldDefinition
+  FieldDefinition,
+  RelationshipDefinition
 } from '../../models/schema.model';
 
 interface FieldOption {
@@ -66,8 +69,8 @@ export class TransactionFlow implements OnInit, OnDestroy {
   private cytoscapeModule: any;
 
   institutionId = 'demo-bank';
-  entityType = 'Account';
-  entityId = 'ACC001';
+  entityType = '';
+  entityId = '';
 
   direction = 'BOTH';
   depth = 3;
@@ -88,10 +91,13 @@ export class TransactionFlow implements OnInit, OnDestroy {
   createSaving = signal(false);
   createError = signal('');
   createSuccess = signal('');
+  contractPreview = signal('');
+  previewFlowName = '';
 
   createForm: TransactionFlowRequest = this.createEmptyCreateForm();
 
   private fieldsByEntity = new Map<string, FieldDefinition[]>();
+  private relationshipsByEntity = new Map<string, RelationshipDefinition[]>();
 
   readonly mappingDefinitions: MappingDefinition[] = [
     { key: 'transactionId', label: 'Transaction ID', required: true },
@@ -114,15 +120,7 @@ export class TransactionFlow implements OnInit, OnDestroy {
     { name: 'transactionDate', label: 'Transaction date', type: 'DATE', source: 'PREBUILT' },
     { name: 'status', label: 'Status', type: 'STRING', source: 'PREBUILT' },
     { name: 'channel', label: 'Channel', type: 'STRING', source: 'PREBUILT' },
-    { name: 'reference', label: 'Reference', type: 'STRING', source: 'PREBUILT' },
-    { name: 'deviceScore', label: 'Device score', type: 'NUMBER', source: 'PREBUILT' },
-    { name: 'device', label: 'Device', type: 'STRING', source: 'PREBUILT' },
-    { name: 'merchant', label: 'Merchant', type: 'STRING', source: 'PREBUILT' },
-    { name: 'riskScore', label: 'Risk score', type: 'NUMBER', source: 'PREBUILT' },
-    { name: 'location', label: 'Location', type: 'STRING', source: 'PREBUILT' },
-    { name: 'description', label: 'Description', type: 'STRING', source: 'PREBUILT' },
-    { name: 'fee', label: 'Fee', type: 'NUMBER', source: 'PREBUILT' },
-    { name: 'isInternational', label: 'Is international', type: 'BOOLEAN', source: 'PREBUILT' }
+    { name: 'reference', label: 'Reference', type: 'STRING', source: 'PREBUILT' }
   ];
 
   ngOnInit(): void {
@@ -168,10 +166,15 @@ export class TransactionFlow implements OnInit, OnDestroy {
       next: (schemas) => {
         this.schemas.set(schemas);
         this.fieldsByEntity.clear();
+        this.relationshipsByEntity.clear();
 
         try {
           for (const schema of schemas) {
             this.fieldsByEntity.set(schema.name, this.parseFields(schema));
+            this.relationshipsByEntity.set(
+              schema.name,
+              this.parseRelationships(schema)
+            );
           }
           this.schemaLoading.set(false);
         } catch (error) {
@@ -219,6 +222,16 @@ export class TransactionFlow implements OnInit, OnDestroy {
     return this.fieldsByEntity.get(this.createForm.targetEntityType) ?? [];
   }
 
+  participantFields(participant: TransactionFlowParticipant): FieldDefinition[] {
+    return this.fieldsByEntity.get(participant.entityType) ?? [];
+  }
+
+  participantRelationships(
+    participant: TransactionFlowParticipant
+  ): RelationshipDefinition[] {
+    return this.relationshipsByEntity.get(participant.entityType) ?? [];
+  }
+
   get fieldOptions(): FieldOption[] {
     const options = new Map<string, FieldOption>();
 
@@ -251,12 +264,91 @@ export class TransactionFlow implements OnInit, OnDestroy {
     return this.fieldOptions;
   }
 
+  get mappingFieldOptions(): FieldOption[] {
+    return this.prebuiltTransactionFields;
+  }
+
   onSourceEntityChanged(): void {
-    this.createForm.mappings.sourceEntityId = '';
+    const source = this.createForm.participants.find(
+      participant => participant.role === 'source'
+    );
+    if (source) {
+      source.entityType = this.createForm.sourceEntityType;
+      source.identifierMapping = this.createForm.mappings.sourceEntityId;
+      source.properties = [];
+      source.relationships = [];
+    }
   }
 
   onTargetEntityChanged(): void {
-    this.createForm.mappings.targetEntityId = '';
+    const destination = this.createForm.participants.find(
+      participant => participant.role === 'destination'
+    );
+    if (destination) {
+      destination.entityType = this.createForm.targetEntityType;
+      destination.identifierMapping = this.createForm.mappings.targetEntityId;
+      destination.properties = [];
+      destination.relationships = [];
+    }
+  }
+
+  onParticipantEntityChanged(
+    participant: TransactionFlowParticipant
+  ): void {
+    participant.properties = [];
+    participant.relationships = [];
+  }
+
+  addParticipant(): void {
+    this.createForm.participants.push({
+      role: '',
+      entityType: '',
+      required: false,
+      identifierMapping: '',
+      properties: [],
+      relationships: []
+    });
+  }
+
+  removeParticipant(index: number): void {
+    const participant = this.createForm.participants[index];
+    if (participant?.role !== 'source' && participant?.role !== 'destination') {
+      this.createForm.participants.splice(index, 1);
+    }
+  }
+
+  addParticipantProperty(
+    participant: TransactionFlowParticipant
+  ): void {
+    participant.properties.push({ name: '', required: false });
+  }
+
+  removeParticipantProperty(
+    participant: TransactionFlowParticipant,
+    index: number
+  ): void {
+    participant.properties.splice(index, 1);
+  }
+
+  toggleParticipantRelationship(
+    participant: TransactionFlowParticipant,
+    relationshipName: string
+  ): void {
+    const index = participant.relationships.indexOf(relationshipName);
+    if (index >= 0) {
+      participant.relationships.splice(index, 1);
+    } else {
+      participant.relationships.push(relationshipName);
+    }
+  }
+
+  previewSelectedFlow(): void {
+    const flow = this.configuredFlows().find(
+      item => item.name === this.previewFlowName
+    );
+    if (flow) {
+      this.previewSavedConfiguration(flow);
+    }
   }
 
   onCustomFieldNameChanged(field: TransactionFlowField): void {
@@ -305,6 +397,8 @@ export class TransactionFlow implements OnInit, OnDestroy {
         this.createSuccess.set(
           `Transaction flow "${flow.label}" was created.`
         );
+        this.previewFlowName = flow.name;
+        this.previewSavedConfiguration(flow);
         this.createForm = this.createEmptyCreateForm(request.institutionId);
         this.loadConfiguredFlows(request.institutionId);
       },
@@ -341,10 +435,6 @@ export class TransactionFlow implements OnInit, OnDestroy {
       }
     }
 
-    if (form.fields.length === 0) {
-      return 'Add at least one custom transaction field.';
-    }
-
     const mappedNames = new Set(
       this.mappingDefinitions
         .map(mapping => form.mappings[mapping.key])
@@ -376,6 +466,39 @@ export class TransactionFlow implements OnInit, OnDestroy {
       fieldNames.add(field.name.trim());
     }
 
+    const roles = new Set<string>();
+    for (const participant of form.participants) {
+      if (
+        !participant.role.trim() ||
+        !participant.entityType ||
+        !participant.identifierMapping.trim()
+      ) {
+        return 'Complete every participant role, entity type, and identifier mapping.';
+      }
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(participant.role.trim())) {
+        return 'Participant roles must start with a letter and contain only letters, numbers, or underscores.';
+      }
+      if (roles.has(participant.role.trim())) {
+        return `Duplicate participant role: ${participant.role}.`;
+      }
+      roles.add(participant.role.trim());
+
+      const propertyNames = new Set<string>();
+      for (const property of participant.properties) {
+        if (!property.name) {
+          return `Select a property for participant "${participant.role}".`;
+        }
+        if (propertyNames.has(property.name)) {
+          return `Duplicate property for participant "${participant.role}": ${property.name}.`;
+        }
+        propertyNames.add(property.name);
+      }
+    }
+
+    if (!roles.has('source') || !roles.has('destination')) {
+      return 'The flow must include source and destination participants.';
+    }
+
     return '';
   }
 
@@ -405,6 +528,17 @@ export class TransactionFlow implements OnInit, OnDestroy {
         label: field.label.trim(),
         type: field.type,
         required: field.required
+      })),
+      participants: form.participants.map(participant => ({
+        role: participant.role.trim(),
+        entityType: participant.entityType,
+        required: participant.required,
+        identifierMapping: participant.identifierMapping.trim(),
+        properties: participant.properties.map(property => ({
+          name: property.name,
+          required: property.required
+        })),
+        relationships: [...participant.relationships]
       }))
     };
   }
@@ -429,12 +563,23 @@ export class TransactionFlow implements OnInit, OnDestroy {
         channel: '',
         reference: ''
       },
-      fields: [
+      fields: [],
+      participants: [
         {
-          name: 'deviceScore',
-          label: 'Device score',
-          type: 'NUMBER',
-          required: false
+          role: 'source',
+          entityType: '',
+          required: true,
+          identifierMapping: 'sourceEntityId',
+          properties: [],
+          relationships: []
+        },
+        {
+          role: 'destination',
+          entityType: '',
+          required: true,
+          identifierMapping: 'targetEntityId',
+          properties: [],
+          relationships: []
         }
       ]
     };
@@ -448,6 +593,86 @@ export class TransactionFlow implements OnInit, OnDestroy {
     }
 
     return parsed as FieldDefinition[];
+  }
+
+  private parseRelationships(
+    schema: EntitySchema
+  ): RelationshipDefinition[] {
+    if (!schema.relationshipsJson) {
+      return [];
+    }
+
+    const parsed: unknown = JSON.parse(schema.relationshipsJson);
+    if (!Array.isArray(parsed)) {
+      throw new Error(
+        `Relationships for ${schema.label} are not a valid list.`
+      );
+    }
+
+    return parsed as RelationshipDefinition[];
+  }
+
+  previewSavedConfiguration(
+    flow: TransactionFlowConfiguration
+  ): void {
+    try {
+      const mappings = JSON.parse(flow.mappingsJson) as TransactionFlowMappings;
+      const fields = JSON.parse(flow.fieldsJson) as TransactionFlowField[];
+      const participants = flow.participantsJson
+        ? JSON.parse(flow.participantsJson) as TransactionFlowParticipant[]
+        : [];
+      const transaction: Record<string, string> = {};
+      const standardMappings = [
+        { key: 'transactionId', type: 'STRING', required: true },
+        { key: 'sourceEntityId', type: 'STRING', required: true },
+        { key: 'targetEntityId', type: 'STRING', required: true },
+        { key: 'amount', type: 'NUMBER', required: true },
+        { key: 'currency', type: 'STRING', required: true },
+        { key: 'transactionDate', type: 'DATE', required: true },
+        { key: 'status', type: 'STRING', required: false },
+        { key: 'channel', type: 'STRING', required: false },
+        { key: 'reference', type: 'STRING', required: false }
+      ] as const;
+
+      for (const mapping of standardMappings) {
+        const name = mappings[mapping.key];
+        if (name) {
+          transaction[name] =
+            `${mapping.type}${mapping.required ? ' (required)' : ' (optional)'}`;
+        }
+      }
+      for (const field of fields) {
+        transaction[field.name] =
+          `${field.type.toUpperCase()}${field.required ? ' (required)' : ' (optional)'}`;
+      }
+
+      const entities: Record<string, unknown> = {};
+      for (const participant of participants) {
+        const properties: Record<string, string> = {};
+        const schemaFields = this.fieldsByEntity.get(participant.entityType) ?? [];
+        for (const property of participant.properties) {
+          const field = schemaFields.find(item => item.name === property.name);
+          properties[property.name] =
+            `${field?.type.toUpperCase() ?? 'UNKNOWN'}${property.required ? ' (required)' : ' (optional)'}`;
+        }
+        entities[participant.role] = {
+          entityType: participant.entityType,
+          entityId: `<${participant.identifierMapping}>`,
+          required: participant.required,
+          properties
+        };
+      }
+
+      this.contractPreview.set(JSON.stringify({
+        transaction,
+        entities
+      }, null, 2));
+    } catch {
+      this.contractPreview.set('');
+      this.createError.set(
+        'Could not generate the request preview from the saved flow.'
+      );
+    }
   }
 
   private getErrorMessage(error: any, fallback: string): string {

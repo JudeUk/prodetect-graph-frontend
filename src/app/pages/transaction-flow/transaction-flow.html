@@ -34,6 +34,27 @@
         }
       </div>
 
+      @if (configuredFlows().length) {
+        <div class="preview-controls">
+          <div class="form-field">
+            <label>Preview a saved flow</label>
+            <select [(ngModel)]="previewFlowName">
+              <option value="">Select a configured flow</option>
+              @for (flow of configuredFlows(); track flow.id) {
+                <option [value]="flow.name">{{ flow.label }} ({{ flow.name }})</option>
+              }
+            </select>
+          </div>
+          <button
+            class="secondary-button"
+            (click)="previewSelectedFlow()"
+            [disabled]="!previewFlowName"
+          >
+            Preview saved contract
+          </button>
+        </div>
+      }
+
       @if (createSuccess()) {
         <div class="success-message" role="status">{{ createSuccess() }}</div>
       }
@@ -202,6 +223,158 @@
           </div>
         }
       </div>
+
+      <div class="participants-section">
+        <div class="section-heading">
+          <div>
+            <h3>Participating entities</h3>
+            <p>
+              Configure the entity roles that make up this transaction flow.
+              Source and destination roles are required.
+            </p>
+          </div>
+          <button
+            class="secondary-button small-button"
+            (click)="addParticipant()"
+            [disabled]="createSaving()"
+          >
+            Add participant
+          </button>
+        </div>
+
+        @for (participant of createForm.participants; track participant.role) {
+          <div class="participant-card">
+            <div class="participant-grid">
+              <div class="form-field">
+                <label>Role name</label>
+                <input
+                  [(ngModel)]="participant.role"
+                  [disabled]="participant.role === 'source' || participant.role === 'destination'"
+                  placeholder="e.g. customer"
+                />
+              </div>
+
+              <div class="form-field">
+                <label>Entity type</label>
+                <select
+                  [(ngModel)]="participant.entityType"
+                  (ngModelChange)="onParticipantEntityChanged(participant)"
+                  [disabled]="participant.role === 'source' || participant.role === 'destination'"
+                >
+                  <option value="">Select an entity type</option>
+                  @for (schema of schemas(); track schema.id) {
+                    <option [value]="schema.name">
+                      {{ schema.label }} ({{ schema.name }})
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-field">
+                <label>Identifier mapping</label>
+                <select [(ngModel)]="participant.identifierMapping">
+                  <option value="">Select a transaction field</option>
+                  @for (option of mappingFieldOptions; track option.name) {
+                    <option [value]="option.name">
+                      {{ option.label }} · {{ option.type }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <label class="required-field">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="participant.required"
+                  [disabled]="participant.role === 'source' || participant.role === 'destination'"
+                />
+                Required
+              </label>
+
+              @if (participant.role !== 'source' && participant.role !== 'destination') {
+                <button
+                  class="delete-button"
+                  (click)="removeParticipant($index)"
+                  [disabled]="createSaving()"
+                >
+                  Remove
+                </button>
+              }
+            </div>
+
+            <div class="participant-details">
+              <div class="participant-properties">
+                <div class="subsection-heading">
+                  <strong>Entity properties</strong>
+                  <button
+                    class="secondary-button small-button"
+                    (click)="addParticipantProperty(participant)"
+                    [disabled]="!participant.entityType"
+                  >
+                    Add property
+                  </button>
+                </div>
+
+                @for (property of participant.properties; track $index) {
+                  <div class="property-row">
+                    <div class="form-field">
+                      <label>Property</label>
+                      <select [(ngModel)]="property.name">
+                        <option value="">Select a property</option>
+                        @for (field of participantFields(participant); track field.name) {
+                          <option [value]="field.name">
+                            {{ field.label }} · {{ field.type }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                    <label class="required-field">
+                      <input type="checkbox" [(ngModel)]="property.required" />
+                      Required
+                    </label>
+                    <button
+                      class="delete-button"
+                      (click)="removeParticipantProperty(participant, $index)"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                }
+              </div>
+
+              <div class="participant-relationships">
+                <strong>Applicable relationships</strong>
+                @if (participantRelationships(participant).length === 0) {
+                  <p class="field-hint">No relationships configured for this entity type.</p>
+                } @else {
+                  @for (relationship of participantRelationships(participant); track relationship.name) {
+                    <label class="relationship-option">
+                      <input
+                        type="checkbox"
+                        [checked]="participant.relationships.includes(relationship.name)"
+                        (change)="toggleParticipantRelationship(participant, relationship.name)"
+                      />
+                      {{ relationship.name }} → {{ relationship.targetEntity }}
+                    </label>
+                  }
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (contractPreview()) {
+        <div class="contract-preview">
+          <h3>Saved transaction request contract</h3>
+          <p>
+            Every transaction submitted through this flow must follow this
+            structure. This preview is generated from the saved backend
+            configuration.
+          </p>
+          <pre>{{ contractPreview() }}</pre>
+        </div>
+      }
 
       <div class="form-actions">
         <button

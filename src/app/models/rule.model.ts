@@ -10,7 +10,7 @@ export type RuleOperator =
   | 'IN'
   | 'EXISTS'
   | 'NOT_EXISTS';
-export type RuleEntityRole = 'SOURCE' | 'TARGET' | 'RELATED';
+export type RuleEntityRole = string;
 export type RuleSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface RuleCondition {

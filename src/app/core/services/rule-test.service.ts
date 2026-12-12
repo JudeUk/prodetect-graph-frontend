@@ -16,11 +16,12 @@ export class RuleTestService {
     institutionId: string,
     ruleId: string,
     flowName: string,
-    transaction: Record<string, unknown>
+    transaction: Record<string, unknown>,
+    entities?: Record<string, unknown>
   ): Observable<RuleTestResult> {
     return this.http.post<RuleTestResult>(
       `${this.apiUrl}/${encodeURIComponent(institutionId)}/${encodeURIComponent(ruleId)}/test`,
-      { flowName, transaction }
+      { flowName, transaction, ...(entities ? { entities } : {}) }
     );
   }
 }
