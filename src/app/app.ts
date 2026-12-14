@@ -44,6 +44,7 @@ export class App {
   private isAuthPage(url: string): boolean {
     return [
       '/login',
+      '/activate-account',
       '/accept-invitation',
       '/forgot-password',
       '/reset-password'

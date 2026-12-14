@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
@@ -16,6 +16,8 @@ interface StoredSession {
   token: string;
   identity: AuthIdentity;
 }
+
+export const PUBLIC_ACTIVATION_REQUEST = new HttpContextToken(() => false);
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -62,8 +64,9 @@ export class AuthService {
 
   acceptInvitation(token: string, password: string): Observable<UserResponse> {
     return this.http.post<UserResponse>(
-      `${this.apiUrl}/invitations/accept`,
-      { token, password }
+      `${this.apiUrl}/activate-account`,
+      { token, password },
+      { context: new HttpContext().set(PUBLIC_ACTIVATION_REQUEST, true) }
     );
   }
 

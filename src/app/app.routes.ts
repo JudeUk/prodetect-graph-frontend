@@ -17,6 +17,12 @@ export const routes: Routes = [
       import('./pages/auth/login/login').then(m => m.Login)
   },
   {
+    path: 'activate-account',
+    loadComponent: () =>
+      import('./pages/auth/accept-invitation/accept-invitation')
+        .then(m => m.AcceptInvitation)
+  },
+  {
     path: 'accept-invitation',
     loadComponent: () =>
       import('./pages/auth/accept-invitation/accept-invitation')

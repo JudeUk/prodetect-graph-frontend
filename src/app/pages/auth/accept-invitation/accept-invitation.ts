@@ -1,11 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
+  AbstractControl,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators
 } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/services/auth.service';
@@ -22,12 +25,15 @@ export class AcceptInvitation {
 
   submitting = false;
   errorMessage = '';
-  acceptedEmail = '';
+  activated = false;
+  showPassword = false;
+  showConfirmation = false;
+  readonly token = this.route.snapshot.queryParamMap.get('token')?.trim() ?? '';
 
   form = new FormGroup({
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8)]
+      validators: [Validators.required, Validators.minLength(12), passwordPolicy]
     }),
     confirmPassword: new FormControl('', {
       nonNullable: true,
@@ -36,41 +42,42 @@ export class AcceptInvitation {
   });
 
   submit(): void {
+    if (this.submitting || this.activated) {
+      return;
+    }
     this.errorMessage = '';
-    const token = this.route.snapshot.queryParamMap.get('token');
-    if (!token) {
+    if (!this.token) {
       this.errorMessage = 'This invitation link is missing its secure token.';
       return;
     }
     const value = this.form.getRawValue();
     if (this.form.invalid || value.password !== value.confirmPassword) {
-      this.errorMessage =
-        'Enter matching passwords with at least 8 characters.';
+      this.form.markAllAsTouched();
       return;
     }
 
     this.submitting = true;
-    this.auth.acceptInvitation(token, value.password).subscribe({
-      next: (user) => {
+    this.auth.acceptInvitation(this.token, value.password).subscribe({
+      next: () => {
         this.submitting = false;
-        this.acceptedEmail = user.email;
+        this.activated = true;
+        this.form.reset();
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.submitting = false;
-        this.errorMessage = this.getError(error, 'Invitation acceptance failed.');
+        this.errorMessage = error instanceof HttpErrorResponse &&
+          error.status >= 400 && error.status < 500 && error.status !== 429
+          ? 'This invitation may be invalid, expired, revoked or already used, or the account may no longer be eligible. Contact your administrator for help.'
+          : 'Unable to activate your account right now. Please try again later or contact your administrator.';
       }
     });
   }
+}
 
-  private getError(error: unknown, fallback: string): string {
-    if (typeof error === 'object' && error !== null && 'error' in error) {
-      const detail = (error as { error?: unknown }).error;
-      if (typeof detail === 'object' && detail !== null) {
-        if ('error' in detail && typeof detail.error === 'string') {
-          return detail.error;
-        }
-      }
-    }
-    return fallback;
-  }
+function passwordPolicy(control: AbstractControl<string>): ValidationErrors | null {
+  const password = control.value;
+  return password && (password.trim().length === 0 ||
+    new TextEncoder().encode(password).length > 72)
+    ? { passwordPolicy: true }
+    : null;
 }

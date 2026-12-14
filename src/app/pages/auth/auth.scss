@@ -106,6 +106,32 @@
   }
 }
 
+.button-link {
+  display: block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+.password-toggle {
+  margin: -8px 0 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #93c5fd;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.field-help, .field-error {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.field-help { color: #94a3b8; }
+.field-error { color: #fecaca; }
+
 .auth-links {
   display: flex;
   justify-content: space-between;
