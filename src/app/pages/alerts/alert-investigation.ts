@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AlertService } from '../../core/services/alert.service';
 import { RuleService } from '../../core/services/rule.service';
+import { AuthService } from '../../core/services/auth.service';
 import {
   AlertInvestigationContext,
   AlertStatus
@@ -23,6 +24,7 @@ export class AlertInvestigation implements OnInit {
   private alertService = inject(AlertService);
   private ruleService = inject(RuleService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
   readonly statuses: AlertStatus[] = [
     'NEW',
@@ -31,7 +33,7 @@ export class AlertInvestigation implements OnInit {
     'ESCALATED'
   ];
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   alertId = '';
   context: AlertInvestigationContext | null = null;
   rule: TransactionRule | null = null;
@@ -44,6 +46,7 @@ export class AlertInvestigation implements OnInit {
   successMessage = '';
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.alertId = this.route.snapshot.paramMap.get('alertId') ?? '';
     this.loadInvestigation();
   }

@@ -8,6 +8,7 @@ import { RuleService } from '../../core/services/rule.service';
 import { RuleTestService } from '../../core/services/rule-test.service';
 import { SchemaService } from '../../core/services/schema.services';
 import { TransactionFlowConfigService } from '../../core/services/transaction-flow-config.service';
+import { AuthService } from '../../core/services/auth.service';
 import { RuleTestResult, TransactionRule } from '../../models/rule.model';
 import {
   TransactionFlowConfiguration,
@@ -47,8 +48,9 @@ export class RuleTest implements OnInit {
   private flowService = inject(TransactionFlowConfigService);
   private schemaService = inject(SchemaService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   ruleId = '';
   rule: TransactionRule | null = null;
   flows: TransactionFlowConfiguration[] = [];
@@ -64,6 +66,7 @@ export class RuleTest implements OnInit {
   private fieldsByEntity = new Map<string, FieldDefinition[]>();
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.ruleId = this.route.snapshot.paramMap.get('ruleId') ?? '';
     this.ruleService.get(this.institutionId, this.ruleId).subscribe({
       next: (rule) => {

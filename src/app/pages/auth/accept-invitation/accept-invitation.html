@@ -1,0 +1,32 @@
+<main class="auth-page">
+  <section class="auth-card">
+    <div class="brand"><span class="brand-mark">P</span> ProDetect</div>
+    <p class="eyebrow">INVITATION</p>
+    <h1>Accept invitation</h1>
+
+    @if (acceptedEmail) {
+      <div class="message success" role="status">
+        Invitation accepted for {{ acceptedEmail }}. You can now sign in.
+      </div>
+      <a class="primary-button" routerLink="/login">Go to sign in</a>
+    } @else {
+      <p>Create a secure password for your invited ProDetect account.</p>
+      @if (errorMessage) {
+        <div class="message error" role="alert">{{ errorMessage }}</div>
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label class="form-field">
+          <span>New password</span>
+          <input type="password" formControlName="password" autocomplete="new-password" />
+        </label>
+        <label class="form-field">
+          <span>Confirm password</span>
+          <input type="password" formControlName="confirmPassword" autocomplete="new-password" />
+        </label>
+        <button class="primary-button" type="submit" [disabled]="submitting">
+          {{ submitting ? 'Accepting...' : 'Accept invitation' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>

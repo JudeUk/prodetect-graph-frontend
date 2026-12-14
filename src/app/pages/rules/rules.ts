@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { RuleService } from '../../core/services/rule.service';
+import { AuthService } from '../../core/services/auth.service';
 import { TransactionRule } from '../../models/rule.model';
 
 @Component({
@@ -15,13 +16,15 @@ import { TransactionRule } from '../../models/rule.model';
 export class Rules implements OnInit {
   private ruleService = inject(RuleService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   rules: TransactionRule[] = [];
   loading = false;
   errorMessage = '';
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.loadRules();
   }
 

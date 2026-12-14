@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { SchemaService } from '../../core/services/schema.services';
+import { AuthService } from '../../core/services/auth.service';
 import {
   EntitySchema,
   FieldDefinition,
@@ -23,16 +24,17 @@ export class SchemaBuilder implements OnInit {
 
   private schemaService = inject(SchemaService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
-  institutionId = 'demo-bank';
+  institutionId = '';
 
   entityName = '';
   entityLabel = '';
 
   fields: FieldDefinition[] = [
     {
-      name: 'customerId',
-      label: 'Customer ID',
+      name: '',
+      label: '',
       type: 'STRING',
       required: true,
       unique: true
@@ -50,6 +52,7 @@ export class SchemaBuilder implements OnInit {
   errorMessage = '';
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.loadSchemas();
   }
 

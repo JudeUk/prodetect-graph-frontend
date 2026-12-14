@@ -14,6 +14,7 @@ import { EntityRelationshipService } from '../../core/services/entity-relationsh
 import { RuleService } from '../../core/services/rule.service';
 import { SchemaService } from '../../core/services/schema.services';
 import { TransactionFlowConfigService } from '../../core/services/transaction-flow-config.service';
+import { AuthService } from '../../core/services/auth.service';
 import {
   EntitySchema,
   FieldDefinition,
@@ -83,6 +84,7 @@ export class RuleEditor implements OnInit {
   private flowService = inject(TransactionFlowConfigService);
   private relationshipService = inject(EntityRelationshipService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
   readonly severities: RuleSeverity[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
   readonly dataSources: RuleDataSource[] = ['TRANSACTION', 'ENTITY'];
@@ -100,7 +102,7 @@ export class RuleEditor implements OnInit {
     conditions: new FormArray<ConditionForm>([this.createConditionForm()])
   });
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   ruleId: string | null = null;
   flows: TransactionFlowConfiguration[] = [];
   schemas: EntitySchema[] = [];
@@ -119,6 +121,7 @@ export class RuleEditor implements OnInit {
   }
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.ruleId = this.route.snapshot.paramMap.get('ruleId');
     this.loadReferences();
   }

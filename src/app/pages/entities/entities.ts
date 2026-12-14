@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SchemaService } from '../../core/services/schema.services';
+import { AuthService } from '../../core/services/auth.service';
 import { EntitySchema } from '../../models/schema.model';
 
 @Component({
@@ -16,13 +17,15 @@ export class Entities implements OnInit {
 
   private schemaService = inject(SchemaService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   entities: EntitySchema[] = [];
   loading = false;
   errorMessage = '';
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.loadEntities();
   }
 

@@ -5,6 +5,7 @@ import { TransactionFlow } from './transaction-flow';
 import { TransactionFlowService } from '../../core/services/transaction-flow.service';
 import { TransactionFlowConfigService } from '../../core/services/transaction-flow-config.service';
 import { SchemaService } from '../../core/services/schema.services';
+import { AuthService } from '../../core/services/auth.service';
 
 describe('TransactionFlow', () => {
   beforeEach(async () => {
@@ -23,7 +24,13 @@ describe('TransactionFlow', () => {
         },
         { provide: TransactionFlowService, useValue: {} },
         { provide: TransactionFlowConfigService, useValue: {} },
-        { provide: SchemaService, useValue: {} }
+        { provide: SchemaService, useValue: {} },
+        {
+          provide: AuthService,
+          useValue: {
+            institutionId: 'demo-bank'
+          }
+        }
       ]
     }).compileComponents();
   });

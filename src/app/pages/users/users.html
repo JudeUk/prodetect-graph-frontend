@@ -1,0 +1,124 @@
+<main class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / INSTITUTION ADMINISTRATION</p>
+      <h1>User Management</h1>
+      <p>Invite and manage users within your institution.</p>
+    </div>
+  </header>
+
+  @if (successMessage) {
+    <div class="message success" role="status">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Invite a user</h2>
+          <p>The invitation is sent to the official work email.</p>
+        </div>
+      </div>
+
+      <form [formGroup]="inviteForm" (ngSubmit)="invite()">
+        <div class="form-grid">
+          <label class="form-field">
+            <span>First name</span>
+            <input formControlName="firstName" />
+          </label>
+          <label class="form-field">
+            <span>Last name</span>
+            <input formControlName="lastName" />
+          </label>
+          <label class="form-field">
+            <span>Official work email</span>
+            <input type="email" formControlName="email" />
+          </label>
+          <label class="form-field">
+            <span>Phone number (optional)</span>
+            <input formControlName="phone" />
+          </label>
+          <label class="form-field">
+            <span>Role</span>
+            <select formControlName="role">
+              @for (role of roles; track role) {
+                <option [value]="role">{{ role }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="primary-button" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Sending...' : 'Send invitation' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Institution users</h2>
+          <p>{{ users().length }} user(s)</p>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <p class="empty-state">Loading users...</p>
+      } @else if (users().length === 0) {
+        <p class="empty-state">No users are configured for this institution.</p>
+      } @else {
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>{{ user.firstName }} {{ user.lastName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td>
+                  <span class="status" [class.active]="user.status === 'ACTIVE'"
+                    [class.invited]="user.status === 'INVITED'"
+                    [class.deactivated]="user.status === 'DEACTIVATED'">
+                    {{ user.status }}
+                  </span>
+                </td>
+                <td>
+                  <div class="table-actions">
+                    @if (user.status === 'INVITED') {
+                      <button class="secondary-button" (click)="resend(user)" [disabled]="saving()">
+                        Resend
+                      </button>
+                      <button class="danger-button" (click)="revoke(user)" [disabled]="saving()">
+                        Revoke
+                      </button>
+                    } @else if (user.status === 'ACTIVE') {
+                      <button class="danger-button" (click)="deactivate(user)" [disabled]="saving()">
+                        Deactivate
+                      </button>
+                    } @else if (user.status === 'DEACTIVATED') {
+                      <button class="secondary-button" (click)="reactivate(user)" [disabled]="saving()">
+                        Reactivate
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  </div>
+</main>

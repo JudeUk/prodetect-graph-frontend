@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 
 import { EntityRelationshipService } from '../../core/services/entity-relationship.service';
 import { SchemaService } from '../../core/services/schema.services';
+import { AuthService } from '../../core/services/auth.service';
 import {
   EntitySchema,
   FieldDefinition,
@@ -22,8 +23,9 @@ export class Relationships implements OnInit {
   private relationshipService = inject(EntityRelationshipService);
   private schemaService = inject(SchemaService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   schemas: EntitySchema[] = [];
   relationships: RelationshipDefinition[] = [];
   fieldsByEntity = new Map<string, FieldDefinition[]>();
@@ -36,6 +38,7 @@ export class Relationships implements OnInit {
   successMessage = '';
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.loadSchemas();
   }
 
