@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import { SchemaBuilder } from './schema-builder';
 import { SchemaService } from '../../core/services/schema.services';
+import { AuthService } from '../../core/services/auth.service';
 import { EntitySchema } from '../../models/schema.model';
 
 describe('SchemaBuilder', () => {
@@ -44,6 +45,12 @@ describe('SchemaBuilder', () => {
           useValue: {
             getSchemas: () => of(schemas),
             createSchema: () => of(schemas[0])
+          }
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            institutionId: 'demo-bank'
           }
         }
       ]

@@ -16,6 +16,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TransactionFlowService } from '../../core/services/transaction-flow.service';
 import { TransactionFlowConfigService } from '../../core/services/transaction-flow-config.service';
 import { SchemaService } from '../../core/services/schema.services';
+import { AuthService } from '../../core/services/auth.service';
 import {
   TransactionFlowResponse,
   TransactionFlowEntity,
@@ -64,11 +65,12 @@ export class TransactionFlow implements OnInit, OnDestroy {
   private transactionFlowConfigService = inject(TransactionFlowConfigService);
   private schemaService = inject(SchemaService);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
 
   private cy: any;
   private cytoscapeModule: any;
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   entityType = '';
   entityId = '';
 
@@ -136,7 +138,10 @@ export class TransactionFlow implements OnInit, OnDestroy {
       void this.investigate();
     }
 
-    this.createForm.institutionId = institutionId || this.institutionId;
+    this.institutionId =
+      institutionId || this.auth.institutionId || '';
+    this.createForm.institutionId =
+      institutionId || this.auth.institutionId || '';
     this.loadCreateData();
   }
 
@@ -544,7 +549,7 @@ export class TransactionFlow implements OnInit, OnDestroy {
   }
 
   private createEmptyCreateForm(
-    institutionId = 'demo-bank'
+    institutionId = ''
   ): TransactionFlowRequest {
     return {
       institutionId,

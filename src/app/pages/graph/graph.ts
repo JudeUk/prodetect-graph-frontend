@@ -16,6 +16,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { GraphService } from '../../core/services/graph.service';
+import { AuthService } from '../../core/services/auth.service';
 import {
   GraphResponse,
   GraphNode,
@@ -34,6 +35,7 @@ export class Graph implements OnInit, AfterViewInit, OnDestroy {
   private graphService = inject(GraphService);
   private platformId = inject(PLATFORM_ID);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
 
   private cy: any;
   private cytoscapeModule: any;
@@ -41,9 +43,9 @@ export class Graph implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('graphContainer')
   graphContainer?: ElementRef<HTMLDivElement>;
 
-  institutionId = 'demo-bank';
-  entityType = 'Customer';
-  entityId = 'CUS001';
+  institutionId = '';
+  entityType = '';
+  entityId = '';
   depth = 2;
 
   graphData = signal<GraphResponse | null>(null);
@@ -61,8 +63,10 @@ export class Graph implements OnInit, AfterViewInit, OnDestroy {
     const entityType = params.get('entityType');
     const entityId = params.get('entityId');
 
-    if (institutionId && entityType && entityId) {
-      this.institutionId = institutionId;
+    this.institutionId =
+      institutionId || this.auth.institutionId || '';
+
+    if (entityType && entityId) {
       this.entityType = entityType;
       this.entityId = entityId;
       this.investigate();

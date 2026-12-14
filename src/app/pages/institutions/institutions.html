@@ -1,0 +1,162 @@
+<main class="page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">PRODETECT / PLATFORM ADMINISTRATION</p>
+      <h1>Institution Management</h1>
+      <p>Create institutions and invite their first Institution Admin.</p>
+    </div>
+    <button class="primary-button" (click)="startCreate()">Create institution</button>
+  </header>
+
+  @if (successMessage) {
+    <div class="message success" role="status">{{ successMessage }}</div>
+  }
+  @if (errorMessage) {
+    <div class="message error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Institutions</h2>
+          <p>{{ institutions().length }} institution(s)</p>
+        </div>
+      </div>
+      @if (loading()) {
+        <p class="empty-state">Loading institutions...</p>
+      } @else if (institutions().length === 0) {
+        <p class="empty-state">No institutions have been created.</p>
+      } @else {
+        <div class="list">
+          @for (institution of institutions(); track institution.id) {
+            <button
+              class="list-item"
+              [class.selected]="selected()?.id === institution.id"
+              (click)="select(institution)"
+            >
+              <strong>{{ institution.name }}</strong>
+              <span>{{ institution.institutionType }} · {{ institution.country }}</span>
+              <small>{{ institution.officialEmail }}</small>
+              <span class="status" [class.active]="institution.status === 'ACTIVE'">
+                {{ institution.status }}
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>{{ selected() ? 'Institution details' : 'Create institution' }}</h2>
+          <p>
+            {{ selected() ? 'Edit details, status and create the first Institution Admin.' : 'The backend generates the institution ID.' }}
+          </p>
+        </div>
+      </div>
+
+      <form [formGroup]="institutionForm" (ngSubmit)="save()">
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Institution name</span>
+            <input formControlName="name" />
+          </label>
+          <label class="form-field">
+            <span>Institution type</span>
+            <select formControlName="institutionType">
+              @for (type of types; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </label>
+          <label class="form-field">
+            <span>Country</span>
+            <input formControlName="country" />
+          </label>
+          <label class="form-field">
+            <span>Official contact email</span>
+            <input type="email" formControlName="officialEmail" />
+          </label>
+          <label class="form-field">
+            <span>Contact person</span>
+            <input formControlName="contactPerson" />
+          </label>
+          <label class="form-field">
+            <span>Status</span>
+            <select formControlName="status">
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="primary-button" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving...' : selected() ? 'Save changes' : 'Create institution' }}
+          </button>
+        </div>
+      </form>
+
+      @if (selected(); as institution) {
+        <div class="details-grid">
+          <div><span>Institution ID</span><strong>{{ institution.id }}</strong></div>
+          <div><span>Current status</span><strong>{{ institution.status }}</strong></div>
+        </div>
+
+        <div class="form-field">
+          <label>Status management</label>
+          <select #statusSelect [value]="institution.status">
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+          <button
+            class="secondary-button"
+            (click)="setStatus(statusSelect.value)"
+            [disabled]="saving()"
+          >
+            Update status
+          </button>
+        </div>
+
+        <hr />
+        <h3>Create first Institution Admin</h3>
+        <p>No permanent password is requested; the backend sends an invitation.</p>
+
+        @if (invitedAdmin(); as admin) {
+          <div class="message success" role="status">
+            Invitation status: {{ admin.status }} · {{ admin.email }}
+          </div>
+        }
+
+        <form [formGroup]="adminForm" (ngSubmit)="createFirstAdmin()">
+          <div class="form-grid">
+            <label class="form-field">
+              <span>First name</span>
+              <input formControlName="firstName" />
+            </label>
+            <label class="form-field">
+              <span>Last name</span>
+              <input formControlName="lastName" />
+            </label>
+            <label class="form-field">
+              <span>Official work email</span>
+              <input type="email" formControlName="email" />
+            </label>
+            <label class="form-field">
+              <span>Phone number (optional)</span>
+              <input formControlName="phone" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="primary-button" type="submit" [disabled]="saving()">
+              Create first Institution Admin
+            </button>
+          </div>
+        </form>
+      }
+    </section>
+  </div>
+</main>

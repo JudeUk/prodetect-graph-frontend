@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { AlertFilters, AlertService } from '../../core/services/alert.service';
 import { RuleService } from '../../core/services/rule.service';
+import { AuthService } from '../../core/services/auth.service';
 import { AlertStatus, TransactionAlert } from '../../models/alert.model';
 import { TransactionRule } from '../../models/rule.model';
 
@@ -19,6 +20,7 @@ export class Alerts implements OnInit {
   private alertService = inject(AlertService);
   private ruleService = inject(RuleService);
   private changeDetector = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
   readonly statuses: AlertStatus[] = [
     'NEW',
@@ -28,7 +30,7 @@ export class Alerts implements OnInit {
   ];
   readonly severities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
-  institutionId = 'demo-bank';
+  institutionId = '';
   rules: TransactionRule[] = [];
   alerts: TransactionAlert[] = [];
   status = '';
@@ -43,6 +45,7 @@ export class Alerts implements OnInit {
   errorMessage = '';
 
   ngOnInit(): void {
+    this.institutionId = this.auth.institutionId ?? '';
     this.ruleService.list(this.institutionId).subscribe({
       next: (rules) => {
         this.rules = rules;
