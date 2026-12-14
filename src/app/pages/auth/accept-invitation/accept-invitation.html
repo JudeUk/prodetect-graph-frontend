@@ -1,32 +1,53 @@
 <main class="auth-page">
   <section class="auth-card">
     <div class="brand"><span class="brand-mark">P</span> ProDetect</div>
-    <p class="eyebrow">INVITATION</p>
-    <h1>Accept invitation</h1>
+    <p class="eyebrow">ACCOUNT ACTIVATION</p>
+    <h1>Activate Your ProDetect Account</h1>
 
-    @if (acceptedEmail) {
+    @if (activated) {
       <div class="message success" role="status">
-        Invitation accepted for {{ acceptedEmail }}. You can now sign in.
+        Your ProDetect account has been activated successfully. You can now sign in.
       </div>
-      <a class="primary-button" routerLink="/login">Go to sign in</a>
+      <a class="primary-button button-link" routerLink="/login">Go to sign in</a>
     } @else {
-      <p>Create a secure password for your invited ProDetect account.</p>
+      <p>Set your password to activate your ProDetect account.</p>
+      @if (!token) {
+        <div class="message error" role="alert">
+          This invitation link is missing its secure token. Contact your administrator for a new invitation.
+        </div>
+      }
       @if (errorMessage) {
         <div class="message error" role="alert">{{ errorMessage }}</div>
       }
       <form [formGroup]="form" (ngSubmit)="submit()">
         <label class="form-field">
           <span>New password</span>
-          <input type="password" formControlName="password" autocomplete="new-password" />
+          <input [type]="showPassword ? 'text' : 'password'" formControlName="password" autocomplete="new-password" aria-describedby="password-help" />
         </label>
+        <button class="password-toggle" type="button" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword">
+          {{ showPassword ? 'Hide' : 'Show' }} password
+        </button>
+        <div id="password-help" class="field-help">Use at least 12 characters and no more than 72 UTF-8 bytes.</div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <div class="field-error" role="alert">Enter a non-blank password with at least 12 characters and at most 72 UTF-8 bytes.</div>
+        }
         <label class="form-field">
           <span>Confirm password</span>
-          <input type="password" formControlName="confirmPassword" autocomplete="new-password" />
+          <input [type]="showConfirmation ? 'text' : 'password'" formControlName="confirmPassword" autocomplete="new-password" />
         </label>
-        <button class="primary-button" type="submit" [disabled]="submitting">
-          {{ submitting ? 'Accepting...' : 'Accept invitation' }}
+        <button class="password-toggle" type="button" (click)="showConfirmation = !showConfirmation" [attr.aria-pressed]="showConfirmation">
+          {{ showConfirmation ? 'Hide' : 'Show' }} confirmation
+        </button>
+        @if (form.controls.confirmPassword.touched && !form.controls.confirmPassword.value) {
+          <div class="field-error" role="alert">Confirm your password.</div>
+        } @else if (form.controls.confirmPassword.touched && form.controls.password.value !== form.controls.confirmPassword.value) {
+          <div class="field-error" role="alert">Passwords do not match.</div>
+        }
+        <button class="primary-button" type="submit" [disabled]="submitting || !token">
+          {{ submitting ? 'Activating...' : 'Activate account' }}
         </button>
       </form>
+      <div class="auth-links"><a routerLink="/login">Back to sign in</a></div>
     }
   </section>
 </main>
